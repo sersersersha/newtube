@@ -206,6 +206,7 @@ public class MobilePlaybackActivity extends MobileActivity
     /** The row on the bar: time, current chapter, fullscreen. */
     @Nullable private View mBottomRow;
     @Nullable private View mBottomGlass;
+    private boolean mSeekPillInsetsPosted;
     /** Previous / play-pause / next, and the top-right options: they step aside while scrubbing. */
     @Nullable private View mTransport;
     @Nullable private View mOptionsRow;
@@ -2255,14 +2256,18 @@ public class MobilePlaybackActivity extends MobileActivity
             return;
         }
         boolean inline = !isLandscape();
-        int side = inline ? (mControlsVisible ? dp(16) : 0) : dp(12);
-        int lift = inline ? (mControlsVisible ? dp(10) : 0) : dp(8);
-        setMargins(mTimeBar, left + side, 0, right + side, bottom + lift);
-        mTimeBar.setTrackAtBottom(inline);
+        int pillBottom = bottom + dp(8);
+        int pillHeight = getResources().getDimensionPixelSize(R.dimen.mobile_player_seek_pill_height);
+        int side = inline ? (mControlsVisible ? shownTrackInsetStart() : 0) : dp(16);
+        int endSide = mControlsVisible ? shownTrackInsetEnd() : side;
+        int lift = mControlsVisible ? pillBottom + (pillHeight - dp(18)) / 2 : (inline ? 0 : dp(8));
+        setMargins(mTimeBar, left + side, 0, right + endSide, lift);
+        // Hidden portrait keeps the line on the video edge. With controls up, the track sits
+        // in the middle of the slim seek pill.
+        mTimeBar.setTrackAtBottom(inline && !mControlsVisible);
         updateSeekBarLine();
-        setMargins(mBottomRow, dp(8), 0, dp(8),
-                getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + lift);
-        layoutBottomGlass(left, right, bottom, lift);
+        setMargins(mBottomRow, dp(12), 0, dp(12), pillBottom);
+        layoutBottomGlass(left, right, bottom, pillBottom);
         setMargins(mScrubChapterView, 0, 0, 0,
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_scrub_pill_margin) + bottom + lift);
         setMargins(mTopPill, 0, top + dp(12), 0, 0);
@@ -2271,24 +2276,53 @@ public class MobilePlaybackActivity extends MobileActivity
         setMargins(mNoticeView, 0, 0, 0, dp(60) + bottom + lift);
     }
 
-    /** Size the frosted pill so the time row, track, thumb, and fullscreen sit inside it. */
-    private void layoutBottomGlass(int left, int right, int bottom, int lift) {
+    /** Keep the seek pill at the slim 48dp height, with the time row and track inside it. */
+    private void layoutBottomGlass(int left, int right, int bottom, int pillBottom) {
         if (mBottomGlass == null) {
             return;
         }
-        int row = mBottomRow != null && mBottomRow.getHeight() > 0 ? mBottomRow.getHeight() : dp(48);
-        int bar = mTimeBar != null && mTimeBar.getHeight() > 0 ? mTimeBar.getHeight() : dp(18);
-        int margin = getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin);
         ViewGroup.LayoutParams raw = mBottomGlass.getLayoutParams();
         if (raw instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-            lp.height = row + bar + margin + dp(8);
-            lp.leftMargin = left + dp(8);
-            lp.rightMargin = right + dp(8);
-            lp.bottomMargin = bottom + lift;
+            lp.height = getResources().getDimensionPixelSize(R.dimen.mobile_player_seek_pill_height);
+            lp.leftMargin = left + dp(12);
+            lp.rightMargin = right + dp(12);
+            lp.bottomMargin = pillBottom;
             mBottomGlass.setLayoutParams(lp);
         }
         mBottomGlass.setVisibility(mControlsVisible ? View.VISIBLE : View.GONE);
+        if (mControlsVisible && mTimeBar != null && !mSeekPillInsetsPosted
+                && (mPositionView == null || mPositionView.getWidth() == 0)) {
+            mSeekPillInsetsPosted = true;
+            mBottomGlass.post(() -> {
+                mSeekPillInsetsPosted = false;
+                applyControlsInsets();
+            });
+        }
+    }
+
+    /** Leave the timestamp and chapter clear of the track while the seek pill is up. */
+    private int shownTrackInsetStart() {
+        int inset = dp(12) + dp(16) + dp(8);
+        if (mPositionView != null) {
+            inset += mPositionView.getWidth();
+        }
+        if (mDurationView != null) {
+            inset += mDurationView.getWidth();
+        }
+        if (mLiveChip != null && mLiveChip.getVisibility() == View.VISIBLE) {
+            inset += mLiveChip.getWidth() + dp(10);
+        }
+        if (mChapterButton != null && mChapterButton.getVisibility() == View.VISIBLE) {
+            inset += mChapterButton.getWidth();
+        }
+        int width = mVideoArea != null ? mVideoArea.getWidth() : 0;
+        int max = width > 0 ? Math.max(dp(48), width - shownTrackInsetEnd() - dp(48)) : inset;
+        return Math.min(inset, max);
+    }
+
+    private int shownTrackInsetEnd() {
+        return dp(12) + dp(14) + dp(32) + dp(8);
     }
 
     /**

@@ -85,5 +85,8 @@
     <color name="mobile_glass_bar">#B8FFFFFF</color>
     <color name="mobile_glass_sheet">#CCFFFFFF</color>
     <color name="mobile_glass_stroke">#66FFFFFF</color>
-    <color name="mobile_glass_player">#4D000000</color>
+    <color name="mobile_glass_player">#66121418</color>
+    <color name="mobile_glass_player_hairline">#38FFFFFF</color>
+    <color name="mobile_glass_player_specular">#26FFFFFF</color>
+    <color name="mobile_player_time_secondary">#D9FFFFFF</color>
 </resources>

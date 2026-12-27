@@ -88,11 +88,11 @@
             <View
                 android:id="@+id/mobile_player_bottom_glass"
                 android:layout_width="match_parent"
-                android:layout_height="72dp"
+                android:layout_height="@dimen/mobile_player_seek_pill_height"
                 android:layout_gravity="bottom"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="6dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="8dp"
                 android:clipToOutline="true"
                 android:importantForAccessibility="no"
                 android:visibility="gone" />
@@ -126,15 +126,15 @@
                 <!-- Top bar: back + title -->
                 <ImageButton
                     android:id="@+id/mobile_player_back"
-                    android:layout_width="@dimen/mobile_player_icon_button"
-                    android:layout_height="@dimen/mobile_player_icon_button"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="top|start"
                     android:layout_marginStart="8dp"
                     android:layout_marginTop="6dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clipToOutline="true"
                     android:contentDescription="@string/mobile_player_minimize"
-                    android:padding="12dp"
+                    android:padding="8dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_player_minimize"
                     android:tint="@color/mobile_player_on_video" />
@@ -149,9 +149,9 @@
                     android:layout_gravity="top"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:paddingStart="64dp"
+                    android:paddingStart="52dp"
                     android:paddingTop="12dp"
-                    android:paddingEnd="176dp"
+                    android:paddingEnd="148dp"
                     android:paddingBottom="12dp"
                     android:shadowColor="#80000000"
                     android:shadowDx="0"
@@ -175,29 +175,33 @@
                     android:clipToOutline="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp">
+                    android:paddingStart="6dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="2dp">
 
                     <!-- Cast picker (casting wave): lists DIAL-discovered TVs + paired screens.
                          Route B only for now; see com.newtube.mobile.casting. -->
                     <ImageButton
                         android:id="@+id/mobile_player_cast"
-                        android:layout_width="@dimen/mobile_player_icon_button"
-                        android:layout_height="@dimen/mobile_player_icon_button"
+                        android:layout_width="@dimen/mobile_player_chrome_button"
+                        android:layout_height="@dimen/mobile_player_chrome_button"
+                        android:layout_marginEnd="4dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_cast_button"
-                        android:padding="12dp"
+                        android:padding="@dimen/mobile_player_chrome_icon_padding"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_mobile_cast"
                         android:tint="@color/mobile_player_on_video" />
 
                     <ImageButton
                         android:id="@+id/mobile_player_subtitles"
-                        android:layout_width="@dimen/mobile_player_icon_button"
-                        android:layout_height="@dimen/mobile_player_icon_button"
+                        android:layout_width="@dimen/mobile_player_chrome_button"
+                        android:layout_height="@dimen/mobile_player_chrome_button"
+                        android:layout_marginEnd="4dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_subtitles"
-                        android:padding="12dp"
+                        android:padding="@dimen/mobile_player_chrome_icon_padding"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_player_cc_off" />
 
@@ -207,11 +211,11 @@
                          onButtonLongClicked. -->
                     <ImageButton
                         android:id="@+id/mobile_player_more"
-                        android:layout_width="@dimen/mobile_player_icon_button"
-                        android:layout_height="@dimen/mobile_player_icon_button"
+                        android:layout_width="@dimen/mobile_player_chrome_button"
+                        android:layout_height="@dimen/mobile_player_chrome_button"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_settings"
-                        android:padding="12dp"
+                        android:padding="@dimen/mobile_player_chrome_icon_padding"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_mobile_settings"
                         android:tint="@color/mobile_player_on_video" />
@@ -229,19 +233,19 @@
                     android:clipToOutline="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="10dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="4dp">
+                    android:paddingStart="8dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="6dp">
 
                     <ImageButton
                         android:id="@+id/mobile_player_previous"
-                        android:layout_width="@dimen/mobile_player_icon_button"
-                        android:layout_height="@dimen/mobile_player_icon_button"
-                        android:layout_marginEnd="20dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_previous"
-                        android:padding="12dp"
+                        android:padding="8dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_player_previous" />
 
@@ -252,17 +256,18 @@
                         android:layout_height="@dimen/mobile_player_center_button"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_pause"
+                        android:padding="4dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_player_pause" />
 
                     <ImageButton
                         android:id="@+id/mobile_player_next"
-                        android:layout_width="@dimen/mobile_player_icon_button"
-                        android:layout_height="@dimen/mobile_player_icon_button"
-                        android:layout_marginStart="20dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_next"
-                        android:padding="12dp"
+                        android:padding="8dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_player_next" />
 
@@ -276,17 +281,17 @@
                 <LinearLayout
                     android:id="@+id/mobile_player_bottom_row"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/mobile_player_seek_pill_height"
                     android:layout_gravity="bottom"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="@dimen/mobile_player_bottom_row_margin"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="16dp"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="10dp">
+                    android:paddingTop="8dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="8dp">
 
                     <TextView
                         android:id="@+id/mobile_player_position"
@@ -296,7 +301,7 @@
                         android:shadowColor="#80000000"
                         android:shadowRadius="3"
                         android:text="@string/mobile_player_time_default"
-                        android:textColor="@android:color/white"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="@dimen/mobile_player_time_text" />
 
                     <TextView
@@ -306,7 +311,7 @@
                         android:fontFeatureSettings="tnum"
                         android:shadowColor="#80000000"
                         android:shadowRadius="3"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/mobile_player_time_secondary"
                         android:textSize="@dimen/mobile_player_time_text"
                         tools:text=" / 4:26:52" />
 
@@ -343,12 +348,11 @@
                             android:ellipsize="end"
                             android:gravity="center_vertical"
                             android:maxLines="1"
-                            android:minHeight="32dp"
                             android:paddingStart="6dp"
                             android:paddingEnd="4dp"
                             android:shadowColor="#80000000"
                             android:shadowRadius="3"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/mobile_player_time_secondary"
                             android:textSize="@dimen/mobile_player_time_text"
                             android:visibility="gone"
                             tools:text="· Working With Strings"
@@ -358,11 +362,11 @@
 
                     <ImageButton
                         android:id="@+id/mobile_player_fullscreen"
-                        android:layout_width="@dimen/mobile_player_icon_button"
-                        android:layout_height="@dimen/mobile_player_icon_button"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_fullscreen"
-                        android:padding="12dp"
+                        android:padding="5dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_player_fullscreen" />
 

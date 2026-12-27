@@ -38,9 +38,11 @@ public final class LiquidGlass {
     private static final int SNAPSHOT_SCALE = 8;
     private static final int TAG_INSTALLED = R.id.liquid_glass_installed;
     /** Hairline on player glass: low-opacity white, not a bright wireframe. */
-    static final int PLAYER_HAIRLINE = 0x33FFFFFF;
+    static final int PLAYER_HAIRLINE = 0x38FFFFFF;
+    private static final int PLAYER_FILL = 0x66121418;
+    private static final int PLAYER_SPECULAR = 0x26FFFFFF;
     private static final float PLAYER_STROKE_DP = 1f;
-    private static final int PLAYER_PILL_RADIUS_DP = 22;
+    private static final int PLAYER_PILL_RADIUS_DP = 100;
     private static final int PLAYER_ROUND_RADIUS_DP = 100;
 
     private LiquidGlass() {
@@ -171,10 +173,9 @@ public final class LiquidGlass {
             return;
         }
         int radius = playerRadius(chrome);
-        chrome.setBackground(playerFill(chrome, radius, null));
-        chrome.setElevation(dp(chrome, 6));
+        chrome.setBackground(playerFill(chrome, radius));
+        chrome.setElevation(dp(chrome, 2));
         clipToRound(chrome, radius);
-        attachBlur(chrome, false);
     }
 
     public static void glassControl(@Nullable View control) {
@@ -182,9 +183,8 @@ public final class LiquidGlass {
             return;
         }
         int radius = dp(control, PLAYER_ROUND_RADIUS_DP);
-        control.setBackground(playerFill(control, radius, null));
+        control.setBackground(playerFill(control, radius));
         clipToRound(control, radius);
-        attachBlur(control, false);
     }
 
     /** Circular glass behind a square icon button, clipped to the same circle as the stroke. */
@@ -192,31 +192,36 @@ public final class LiquidGlass {
         if (control == null) {
             return;
         }
-        control.setBackground(playerOval(control, null));
+        control.setBackground(playerOval(control));
         clipToOval(control);
-        attachBlur(control, false);
     }
 
-    private static Drawable playerFill(View host, int radius, @Nullable Bitmap blurred) {
+    /**
+     * Player overlays sit on the video surface, which a snapshot blur turns into muddy colour
+     * blocks. These pills use a uniform neutral fill, a short top specular fade, and a hairline.
+     */
+    private static Drawable playerFill(View host, int radius) {
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(ContextCompat.getColor(host.getContext(), R.color.mobile_glass_player));
+        fill.setColor(PLAYER_FILL);
         fill.setCornerRadius(radius);
         fill.setStroke(strokePx(host), PLAYER_HAIRLINE);
-        if (blurred == null) {
-            return fill;
-        }
-        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred, radius, false), fill});
+        GradientDrawable specular = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {PLAYER_SPECULAR, 0x00FFFFFF, 0x00FFFFFF});
+        specular.setCornerRadius(radius);
+        return new LayerDrawable(new Drawable[] {fill, specular});
     }
 
-    private static Drawable playerOval(View host, @Nullable Bitmap blurred) {
+    private static Drawable playerOval(View host) {
         GradientDrawable fill = new GradientDrawable();
         fill.setShape(GradientDrawable.OVAL);
-        fill.setColor(ContextCompat.getColor(host.getContext(), R.color.mobile_glass_player));
+        fill.setColor(PLAYER_FILL);
         fill.setStroke(strokePx(host), PLAYER_HAIRLINE);
-        if (blurred == null) {
-            return fill;
-        }
-        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred, 0, true), fill});
+        GradientDrawable specular = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {PLAYER_SPECULAR, 0x00FFFFFF, 0x00FFFFFF});
+        specular.setShape(GradientDrawable.OVAL);
+        return new LayerDrawable(new Drawable[] {fill, specular});
     }
 
     private static Drawable barDrawable(View bar, boolean bottom, @Nullable Bitmap blurred) {
@@ -318,26 +323,9 @@ public final class LiquidGlass {
         }
         if (host.getId() == R.id.mobile_dialog_content || host.getId() == R.id.comments_sheet) {
             host.setBackground(sheetDrawable(host, blurred));
-        } else if (host.getId() == R.id.mobile_player_back) {
-            host.setBackground(playerOval(host, blurred));
-            clipToOval(host);
-        } else if (isPlayerGlass(host)) {
-            int radius = playerRadius(host);
-            host.setBackground(playerFill(host, radius, blurred));
-            clipToRound(host, radius);
         } else {
             host.setBackground(barDrawable(host, bottomBar, blurred));
         }
-    }
-
-    private static boolean isPlayerGlass(View host) {
-        int id = host.getId();
-        return id == R.id.mobile_player_options
-                || id == R.id.mobile_player_transport
-                || id == R.id.mobile_player_bottom_glass
-                || id == R.id.mobile_player_top_pill
-                || id == R.id.mobile_player_level_pill
-                || id == R.id.mobile_player_scrub_chapter;
     }
 
     private static int playerRadius(View host) {
