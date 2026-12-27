@@ -153,6 +153,19 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             boolean isSwitch = row.kind == SettingsRow.KIND_SWITCH;
             toggle.setVisibility(isSwitch ? View.VISIBLE : View.GONE);
+            if (isSwitch) {
+                int accent = com.newtube.mobile.ui.common.AccentMode.colorOnPage(itemView.getContext());
+                int[][] states = new int[][] {
+                        new int[] {android.R.attr.state_checked},
+                        new int[] {}
+                };
+                toggle.setThumbTintList(new android.content.res.ColorStateList(states, new int[] {accent, 0xFFBDBDBD}));
+                toggle.setTrackTintList(new android.content.res.ColorStateList(states, new int[] {
+                        android.graphics.Color.argb(0x80, android.graphics.Color.red(accent),
+                                android.graphics.Color.green(accent), android.graphics.Color.blue(accent)),
+                        0xFF757575
+                }));
+            }
             if (isSwitch && row.checked != null) {
                 boolean on = row.checked.getAsBoolean();
                 if (toggle.isChecked() != on) {

@@ -28,7 +28,7 @@
         android:id="@+id/mobile_search_toolbar"
         android:layout_width="match_parent"
         android:layout_height="@dimen/mobile_title_bar_height"
-        android:background="?attr/newtubeColorBackground"
+        android:background="@drawable/bg_liquid_glass_bar"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="4dp">

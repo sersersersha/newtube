@@ -75,6 +75,14 @@
                 app:yt_animationDuration="500"
                 app:yt_seekSeconds="10" />
 
+            <!-- Ambient glow + vignette sit over the video and under the controls, so the picture
+                 blends into the glass chrome. Sampling is owned by AmbientGlow, not this view. -->
+            <com.newtube.mobile.ui.playback.AmbientGlowView
+                android:id="@+id/mobile_player_ambient_glow"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
             <!-- Custom controls overlay. clickable so taps on empty space hide it. -->
             <FrameLayout
                 android:id="@+id/mobile_controls_root"
@@ -413,7 +421,7 @@
                     style="?android:attr/progressBarStyleLarge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:indeterminateTint="@color/mobile_color_primary"
+                    android:indeterminateTint="@color/mobile_color_progress"
                     android:indeterminateTintMode="src_in" />
 
                 <TextView

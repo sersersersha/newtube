@@ -24,7 +24,7 @@
         android:id="@+id/mobile_channel_toolbar"
         android:layout_width="match_parent"
         android:layout_height="@dimen/mobile_title_bar_height"
-        android:background="?attr/newtubeColorBackground"
+        android:background="@drawable/bg_liquid_glass_bar"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -62,9 +62,9 @@
         android:id="@+id/mobile_channel_tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/newtubeColorBackground"
+        android:background="@drawable/bg_liquid_glass_bar"
         android:visibility="gone"
-        app:tabIndicatorColor="@color/mobile_color_on_surface"
+        app:tabIndicatorColor="@color/mobile_color_progress"
         app:tabMaxWidth="0dp"
         app:tabMode="scrollable"
         app:tabSelectedTextColor="@color/mobile_color_on_surface"

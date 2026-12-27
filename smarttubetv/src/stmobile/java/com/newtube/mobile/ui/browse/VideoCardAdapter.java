@@ -347,6 +347,8 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             int progress = video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched);
 
             if (progress > 0 && progress <= 100) {
+                mWatchProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(
+                        com.newtube.mobile.ui.common.AccentMode.colorOnPage(itemView.getContext())));
                 mWatchProgress.setProgress(progress);
                 mWatchProgress.setVisibility(View.VISIBLE);
             } else {

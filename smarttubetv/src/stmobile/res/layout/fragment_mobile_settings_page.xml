@@ -7,8 +7,10 @@
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/settings_toolbar"
         android:layout_width="match_parent"
         android:layout_height="@dimen/mobile_settings_bar_height"
+        android:background="@drawable/bg_liquid_glass_bar"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 

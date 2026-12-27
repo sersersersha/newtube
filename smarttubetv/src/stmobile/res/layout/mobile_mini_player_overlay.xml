@@ -15,8 +15,10 @@
     android:focusable="true"
     android:visibility="gone"
     app:cardBackgroundColor="@android:color/black"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="8dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="10dp"
+    app:strokeColor="@color/mobile_glass_stroke"
+    app:strokeWidth="1dp"
     tools:visibility="visible">
 
     <FrameLayout
