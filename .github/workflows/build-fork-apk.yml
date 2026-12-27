@@ -54,31 +54,24 @@ jobs:
         id: apk
         run: |
           set -euo pipefail
-          mapfile -t apks < <(find smarttubetv/build/outputs -type f -name '*.apk' | sort)
-          if [ "${#apks[@]}" -eq 0 ]; then
-            echo "::error::No APK was produced by :smarttubetv:assembleStmobileDebug"
+          apk="smarttubetv/build/outputs/apk/stmobile/debug/smarttubetv-stmobile-arm64-v8a-debug.apk"
+          if [ ! -f "$apk" ]; then
+            echo "::error::Missing $apk"
+            find smarttubetv/build/outputs -type f -name '*.apk' | sort || true
             exit 1
           fi
+          size=$(stat -c '%s' "$apk")
           {
             echo "### Fork debug APK"
             echo
             echo "- Build task: \`:smarttubetv:assembleStmobileDebug\`"
             echo "- Commit: \`${GITHUB_SHA}\`"
-            echo
-            echo "| File | Size |"
-            echo "| :--- | ---: |"
-            for apk in "${apks[@]}"; do
-              size=$(stat -c '%s' "$apk")
-              echo "| \`$(basename "$apk")\` | ${size} bytes |"
-              echo "APK $(basename "$apk") ${size} bytes"
-            done
+            echo "- APK: \`smarttubetv-stmobile-arm64-v8a-debug.apk\` (${size} bytes)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload debug APKs
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: newtube-glass-debug-apk
-          path: |
-            smarttubetv/build/outputs/apk/stmobile/debug/*.apk
-            smarttubetv/build/outputs/renamed_apks/stmobileDebug/*.apk
+          path: smarttubetv/build/outputs/apk/stmobile/debug/smarttubetv-stmobile-arm64-v8a-debug.apk
           if-no-files-found: error

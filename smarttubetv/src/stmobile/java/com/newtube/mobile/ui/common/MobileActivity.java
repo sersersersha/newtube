@@ -93,7 +93,7 @@ public abstract class MobileActivity extends MotherActivity {
     @Override
     protected void onDestroy() {
         if (mMiniAmbient != null) {
-            mMiniAmbient.stop();
+            mMiniAmbient.release();
         }
         ThemeMode.unregister(this);
         super.onDestroy();

@@ -77,6 +77,17 @@ public final class AccentMode {
         }
         sAmbientGlow = on;
         prefs(context).edit().putBoolean(KEY_AMBIENT, on).apply();
+        if (context instanceof Activity) {
+            Activity activity = (Activity) context;
+            View glow = activity.findViewById(R.id.mobile_player_ambient_glow);
+            if (glow instanceof com.newtube.mobile.ui.playback.AmbientGlowView) {
+                ((com.newtube.mobile.ui.playback.AmbientGlowView) glow).setGlowEnabled(on);
+            }
+            View scroll = activity.findViewById(R.id.mobile_watch_scroll);
+            if (scroll != null && scroll.getBackground() != null) {
+                scroll.getBackground().mutate().setAlpha(on ? 0 : 255);
+            }
+        }
     }
 
     /** The preset colour itself, including White as #FFFFFF. */

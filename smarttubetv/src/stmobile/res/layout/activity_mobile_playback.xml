@@ -36,6 +36,14 @@
         android:clipChildren="false"
         android:orientation="vertical">
 
+        <!-- Behind the video box and the watch page. Height 0 keeps it out of the vertical
+             stack; WatchRootLayout lays it out over the whole column and draws it first. -->
+        <com.newtube.mobile.ui.playback.AmbientGlowView
+            android:id="@+id/mobile_player_ambient_glow"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:importantForAccessibility="no" />
+
         <!-- Video area: 16:9 in portrait (set in code), match_parent in landscape.
              PinchZoomLayout adds the YouTube pinch gesture (fill <-> original) over all of it.
              NEWTUBE(theme): the player stays dark in both themes - PlayerChrome gives everything
@@ -75,13 +83,19 @@
                 app:yt_animationDuration="500"
                 app:yt_seekSeconds="10" />
 
-            <!-- Ambient glow + vignette sit over the video and under the controls, so the picture
-                 blends into the glass chrome. Sampling is owned by AmbientGlow, not this view. -->
-            <com.newtube.mobile.ui.playback.AmbientGlowView
-                android:id="@+id/mobile_player_ambient_glow"
+            <!-- Frosted pill behind the time row and the seek bar while the controls are up.
+                 The bar itself stays outside the controls so the hidden portrait line remains. -->
+            <View
+                android:id="@+id/mobile_player_bottom_glass"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no" />
+                android:layout_height="72dp"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="6dp"
+                android:clipToOutline="true"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
 
             <!-- Custom controls overlay. clickable so taps on empty space hide it. -->
             <FrameLayout
@@ -115,9 +129,10 @@
                     android:layout_width="@dimen/mobile_player_icon_button"
                     android:layout_height="@dimen/mobile_player_icon_button"
                     android:layout_gravity="top|start"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clipToOutline="true"
                     android:contentDescription="@string/mobile_player_minimize"
                     android:padding="12dp"
                     android:scaleType="fitCenter"
@@ -134,9 +149,9 @@
                     android:layout_gravity="top"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:paddingStart="56dp"
+                    android:paddingStart="64dp"
                     android:paddingTop="12dp"
-                    android:paddingEnd="148dp"
+                    android:paddingEnd="176dp"
                     android:paddingBottom="12dp"
                     android:shadowColor="#80000000"
                     android:shadowDx="0"
@@ -155,9 +170,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="8dp"
+                    android:clipToOutline="true"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp">
 
                     <!-- Cast picker (casting wave): lists DIAL-discovered TVs + paired screens.
                          Route B only for now; see com.newtube.mobile.casting. -->
@@ -207,8 +226,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
+                    android:clipToOutline="true"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp">
 
                     <ImageButton
                         android:id="@+id/mobile_player_previous"
@@ -226,7 +250,7 @@
                         android:id="@+id/mobile_player_play_pause"
                         android:layout_width="@dimen/mobile_player_center_button"
                         android:layout_height="@dimen/mobile_player_center_button"
-                        android:background="@drawable/mobile_player_center_button_bg"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_player_pause"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_player_pause" />
@@ -254,11 +278,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
                     android:layout_marginBottom="@dimen/mobile_player_bottom_row_margin"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="4dp">
+                    android:paddingStart="16dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="10dp">
 
                     <TextView
                         android:id="@+id/mobile_player_position"

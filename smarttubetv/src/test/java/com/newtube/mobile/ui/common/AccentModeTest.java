@@ -84,4 +84,12 @@ public class AccentModeTest {
         assertTrue(Color.red(dominant) > Color.green(dominant));
         frame.recycle();
     }
+
+    @Test
+    public void blackFrameDoesNotFallBackToAccent() {
+        Bitmap frame = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+        frame.eraseColor(Color.BLACK);
+        assertEquals(Color.TRANSPARENT, AmbientGlow.dominant(frame));
+        frame.recycle();
+    }
 }

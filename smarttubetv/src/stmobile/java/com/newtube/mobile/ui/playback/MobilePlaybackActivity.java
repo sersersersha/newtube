@@ -127,6 +127,7 @@ import com.newtube.mobile.downloads.DownloadMenu;
 import com.newtube.mobile.downloads.DownloadOption;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
+import com.newtube.mobile.ui.common.AccentMode;
 import com.newtube.mobile.ui.common.FrameGate;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.MagneticDrag;
@@ -204,6 +205,7 @@ public class MobilePlaybackActivity extends MobileActivity
     @Nullable private AmbientGlow mAmbientGlow;
     /** The row on the bar: time, current chapter, fullscreen. */
     @Nullable private View mBottomRow;
+    @Nullable private View mBottomGlass;
     /** Previous / play-pause / next, and the top-right options: they step aside while scrubbing. */
     @Nullable private View mTransport;
     @Nullable private View mOptionsRow;
@@ -367,6 +369,9 @@ public class MobilePlaybackActivity extends MobileActivity
                         && layoutOrientation()
                         == Configuration.ORIENTATION_PORTRAIT) {
                     applyPortraitVideoHeight(width);
+                }
+                if (mAmbientGlowView != null && mVideoArea != null) {
+                    mAmbientGlowView.setVideoBottom(mVideoArea.getBottom());
                 }
             };
 
@@ -692,8 +697,12 @@ public class MobilePlaybackActivity extends MobileActivity
         mAmbientGlowView = findViewById(R.id.mobile_player_ambient_glow);
         if (mAmbientGlowView != null) {
             mAmbientGlow = new AmbientGlow(mAmbientGlowView, null);
+            mAmbientGlow.setSurfaceSource(() -> mSessionSurface);
+            mAmbientGlow.setPlayingCheck(() -> mIsResumed && mExoPlayerController != null
+                    && mExoPlayerController.isPlaying());
         }
         mBottomRow = findViewById(R.id.mobile_player_bottom_row);
+        mBottomGlass = findViewById(R.id.mobile_player_bottom_glass);
         mTransport = findViewById(R.id.mobile_player_transport);
         mOptionsRow = findViewById(R.id.mobile_player_options);
         mTopPill = findViewById(R.id.mobile_player_top_pill);
@@ -1134,6 +1143,7 @@ public class MobilePlaybackActivity extends MobileActivity
             if (mTitleView != null) {
                 mTitleView.setVisibility(View.VISIBLE);
             }
+            syncAmbientGlowPlacement();
         } else {
             // Configuration width is already updated when display metrics/window views can still
             // have the previous landscape bounds. The layout listener above then makes this exact
@@ -1158,6 +1168,37 @@ public class MobilePlaybackActivity extends MobileActivity
             if (mTitleView != null) {
                 mTitleView.setVisibility(View.GONE);
             }
+            syncAmbientGlowPlacement();
+        }
+    }
+
+    /** Portrait blooms the sampled colour under the player; fullscreen landscape hides it. */
+    private void syncAmbientGlowPlacement() {
+        boolean fullscreen = isLandscape() || mIsInPip;
+        if (mAmbientGlow != null) {
+            mAmbientGlow.setFullscreen(fullscreen);
+            if (mIsResumed) {
+                mAmbientGlow.refreshEnabled();
+            }
+        }
+        boolean glowPage = AccentMode.isAmbientGlowEnabled() && !fullscreen;
+        if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
+            mWatchScroll.getBackground().mutate().setAlpha(glowPage ? 0 : 255);
+        }
+        if (mAmbientGlowView != null && mVideoArea != null) {
+            mAmbientGlowView.setVideoBottom(mVideoArea.getBottom());
+        }
+    }
+
+    /** Fade the page fill the morph uncovers. Glow-on portrait keeps the scroll clear so the bloom stays visible. */
+    private void fadeWatchPageBackdrop(float backdrop) {
+        boolean glowPage = AccentMode.isAmbientGlowEnabled() && !isLandscape() && !mIsInPip;
+        if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
+            int alpha = glowPage ? 0 : Math.round(255f * backdrop);
+            mWatchScroll.getBackground().mutate().setAlpha(alpha);
+        }
+        if (mAmbientGlowView != null) {
+            mAmbientGlowView.setAlpha(glowPage ? backdrop : 0f);
         }
     }
 
@@ -1468,6 +1509,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mAmbientGlow != null) {
             mAmbientGlow.refreshEnabled();
         }
+        syncAmbientGlowPlacement();
         if (mControlsVisible && !isPlayerSheetShown()) {
             // NEWTUBE(sheet-landscape): back from a picker screen (Repeat, Zoom...) that held the
             // controls up. It only paused this screen, so onStart's countdown does not run.
@@ -1596,9 +1638,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private void clearBackdropForMorphStart() {
-        if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
-            mWatchScroll.getBackground().mutate().setAlpha(0);
-        }
+        fadeWatchPageBackdrop(0f);
         setWindowBackdropAlpha(0f);
     }
 
@@ -1710,7 +1750,7 @@ public class MobilePlaybackActivity extends MobileActivity
     @Override
     protected void onDestroy() {
         if (mAmbientGlow != null) {
-            mAmbientGlow.stop();
+            mAmbientGlow.release();
         }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
         MobileSheets.setPlayerShown(false, false);
@@ -2091,9 +2131,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mCommentsPanel.setMorphAlpha(content);
         }
         float backdrop = 1f - p;
-        if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
-            mWatchScroll.getBackground().mutate().setAlpha(Math.round(255f * backdrop));
-        }
+        fadeWatchPageBackdrop(backdrop);
         setWindowBackdropAlpha(backdrop);
         mVideoArea.setTranslationY(drop * p);
         mVideoArea.setAlpha(1f - p);
@@ -2217,19 +2255,40 @@ public class MobilePlaybackActivity extends MobileActivity
             return;
         }
         boolean inline = !isLandscape();
-        int side = inline ? 0 : dp(12);
-        int lift = inline ? 0 : dp(8);
+        int side = inline ? (mControlsVisible ? dp(16) : 0) : dp(12);
+        int lift = inline ? (mControlsVisible ? dp(10) : 0) : dp(8);
         setMargins(mTimeBar, left + side, 0, right + side, bottom + lift);
         mTimeBar.setTrackAtBottom(inline);
         updateSeekBarLine();
-        setMargins(mBottomRow, 0, 0, 0,
+        setMargins(mBottomRow, dp(8), 0, dp(8),
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + lift);
+        layoutBottomGlass(left, right, bottom, lift);
         setMargins(mScrubChapterView, 0, 0, 0,
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_scrub_pill_margin) + bottom + lift);
         setMargins(mTopPill, 0, top + dp(12), 0, 0);
         setMargins(mLevelPill, 0, top + dp(12), 0, 0);
         // The playback notice sits just over the row (60 dp in portrait, as in the layout).
         setMargins(mNoticeView, 0, 0, 0, dp(60) + bottom + lift);
+    }
+
+    /** Size the frosted pill so the time row, track, thumb, and fullscreen sit inside it. */
+    private void layoutBottomGlass(int left, int right, int bottom, int lift) {
+        if (mBottomGlass == null) {
+            return;
+        }
+        int row = mBottomRow != null && mBottomRow.getHeight() > 0 ? mBottomRow.getHeight() : dp(48);
+        int bar = mTimeBar != null && mTimeBar.getHeight() > 0 ? mTimeBar.getHeight() : dp(18);
+        int margin = getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin);
+        ViewGroup.LayoutParams raw = mBottomGlass.getLayoutParams();
+        if (raw instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+            lp.height = row + bar + margin + dp(8);
+            lp.leftMargin = left + dp(8);
+            lp.rightMargin = right + dp(8);
+            lp.bottomMargin = bottom + lift;
+            mBottomGlass.setLayoutParams(lp);
+        }
+        mBottomGlass.setVisibility(mControlsVisible ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -3548,6 +3607,10 @@ public class MobilePlaybackActivity extends MobileActivity
             mChapterButton.setClickable(!mScrubChromeHidden && !mScrubbing);
         }
         mTimeBar.setShown(true, animate);
+        if (mBottomGlass != null) {
+            mBottomGlass.setVisibility(View.VISIBLE);
+        }
+        applyControlsInsets();
         updatePlayPauseIcon();
 
         // NEWTUBE(perf): drive the 500ms progress loop only while controls are visible. startProgress
@@ -3575,6 +3638,10 @@ public class MobilePlaybackActivity extends MobileActivity
         // keeps a slower one (startProgressUpdates picks).
         startProgressUpdates();
         mTimeBar.setShown(false, true);
+        if (mBottomGlass != null) {
+            mBottomGlass.setVisibility(View.GONE);
+        }
+        applyControlsInsets();
         mControlsRoot.animate().cancel();
         mControlsRoot.animate().alpha(0f).setDuration(150)
                 .withEndAction(() -> {
@@ -4760,6 +4827,9 @@ public class MobilePlaybackActivity extends MobileActivity
                     break;
             }
             updatePlayPauseIcon();
+            if (mAmbientGlow != null && mIsResumed) {
+                mAmbientGlow.refreshEnabled();
+            }
             // Keep the PiP play/pause action icon in sync with the real playback state.
             updatePipActions();
 
@@ -5869,10 +5939,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mWatchContent.setAlpha(contentAlpha);
         }
         float backdrop = morphBackdropAlpha(settled, mMorphOverOwnBackdrop); // NEWTUBE(no-host-minimize)
-        if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
-            int backdropAlpha = Math.round(255f * backdrop);
-            mWatchScroll.getBackground().mutate().setAlpha(backdropAlpha);
-        }
+        fadeWatchPageBackdrop(backdrop);
         setWindowBackdropAlpha(backdrop);
         if (mControlsRoot != null && mControlsRoot.getVisibility() == View.VISIBLE) {
             mControlsRoot.setAlpha(contentAlpha);
@@ -5962,9 +6029,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mWatchContent != null) {
             mWatchContent.setAlpha(1f);
         }
-        if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
-            mWatchScroll.getBackground().mutate().setAlpha(255);
-        }
+        fadeWatchPageBackdrop(1f);
         setWindowBackdropAlpha(1f);
         if (mControlsRoot != null) {
             mControlsRoot.setAlpha(mControlsVisible ? 1f : 0f);
@@ -7071,7 +7136,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mScrubChromeHidden = scrubbing;
         float alpha = scrubbing ? 0f : 1f;
         long duration = scrubbing ? Motion.FADE_OUT_MS : Motion.FADE_IN_MS;
-        for (View view : new View[] {mBackButton, mTitleView, mOptionsRow, mTransport, mBottomRow, mTopScrim}) {
+        for (View view : new View[] {mBackButton, mTitleView, mOptionsRow, mTransport, mBottomRow, mBottomGlass, mTopScrim}) {
             if (view != null) {
                 view.animate().cancel();
                 view.animate().alpha(alpha).setDuration(duration).setInterpolator(Motion.STANDARD).start();

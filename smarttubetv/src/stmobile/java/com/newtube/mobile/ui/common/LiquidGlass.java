@@ -3,10 +3,12 @@ package com.newtube.mobile.ui.common;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
@@ -15,6 +17,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -27,12 +30,18 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 /**
  * Frosted / liquid-glass chrome for the phone UI. API 31+ blurs a snapshot of the content behind
  * a surface with {@link RenderEffect}; older APIs keep a translucent tinted fill so the same
- * layouts still render. Layout, IDs and touch targets stay as they were.
+ * layouts still render. The blur is applied only to that background snapshot, never to child
+ * icons or text. Rounded hosts clip the fill, frost, and stroke to the same corner radius.
  */
 public final class LiquidGlass {
     private static final float BLUR_RADIUS = 28f;
     private static final int SNAPSHOT_SCALE = 8;
     private static final int TAG_INSTALLED = R.id.liquid_glass_installed;
+    /** Hairline on player glass: low-opacity white, not a bright wireframe. */
+    static final int PLAYER_HAIRLINE = 0x33FFFFFF;
+    private static final float PLAYER_STROKE_DP = 1f;
+    private static final int PLAYER_PILL_RADIUS_DP = 22;
+    private static final int PLAYER_ROUND_RADIUS_DP = 100;
 
     private LiquidGlass() {
     }
@@ -81,8 +90,8 @@ public final class LiquidGlass {
         glassMini(activity.findViewById(R.id.mobile_mini_player));
         glassPlayerChrome(activity.findViewById(R.id.mobile_player_options));
         glassPlayerChrome(activity.findViewById(R.id.mobile_player_transport));
-        glassPlayerChrome(activity.findViewById(R.id.mobile_player_bottom_row));
-        keepRippleWithGlass(activity.findViewById(R.id.mobile_player_play_pause));
+        glassPlayerChrome(activity.findViewById(R.id.mobile_player_bottom_glass));
+        glassRoundControl(activity.findViewById(R.id.mobile_player_back));
         glassControl(activity.findViewById(R.id.mobile_player_top_pill));
         glassControl(activity.findViewById(R.id.mobile_player_level_pill));
         glassControl(activity.findViewById(R.id.mobile_player_scrub_chapter));
@@ -123,6 +132,7 @@ public final class LiquidGlass {
         }
         bar.setBackground(barDrawable(bar, bottom, null));
         bar.setElevation(dp(bar, 8));
+        clipToRound(bar, bottom ? dp(bar, 18) : 0);
         attachBlur(bar, bottom);
     }
 
@@ -132,6 +142,7 @@ public final class LiquidGlass {
         }
         sheet.setBackground(sheetDrawable(sheet, null));
         sheet.setElevation(dp(sheet, 12));
+        clipToRound(sheet, dp(sheet, 20));
         attachBlur(sheet, false);
         if (Build.VERSION.SDK_INT >= 31 && sheet.getContext() instanceof Activity) {
             try {
@@ -151,6 +162,7 @@ public final class LiquidGlass {
         mini.setRadius(dp(card, 16));
         mini.setStrokeWidth(dp(card, 1));
         mini.setStrokeColor(hairline(card.getContext()));
+        mini.setClipToOutline(true);
         com.newtube.mobile.ui.playback.AmbientGlow.applyMiniStroke(mini);
     }
 
@@ -158,12 +170,10 @@ public final class LiquidGlass {
         if (chrome == null) {
             return;
         }
-        GradientDrawable fill = new GradientDrawable();
-        fill.setColor(ContextCompat.getColor(chrome.getContext(), R.color.mobile_glass_player));
-        fill.setCornerRadius(dp(chrome, 22));
-        fill.setStroke(dp(chrome, 1), 0x66FFFFFF);
-        chrome.setBackground(fill);
+        int radius = playerRadius(chrome);
+        chrome.setBackground(playerFill(chrome, radius, null));
         chrome.setElevation(dp(chrome, 6));
+        clipToRound(chrome, radius);
         attachBlur(chrome, false);
     }
 
@@ -171,55 +181,76 @@ public final class LiquidGlass {
         if (control == null) {
             return;
         }
-        GradientDrawable fill = new GradientDrawable();
-        fill.setColor(ContextCompat.getColor(control.getContext(), R.color.mobile_glass_player));
-        fill.setCornerRadius(dp(control, 100));
-        fill.setStroke(dp(control, 1), 0x66FFFFFF);
-        control.setBackground(fill);
+        int radius = dp(control, PLAYER_ROUND_RADIUS_DP);
+        control.setBackground(playerFill(control, radius, null));
+        clipToRound(control, radius);
         attachBlur(control, false);
     }
 
-    private static void keepRippleWithGlass(@Nullable View control) {
+    /** Circular glass behind a square icon button, clipped to the same circle as the stroke. */
+    public static void glassRoundControl(@Nullable View control) {
         if (control == null) {
             return;
         }
-        GradientDrawable ring = new GradientDrawable();
-        ring.setColor(Color.TRANSPARENT);
-        ring.setShape(GradientDrawable.OVAL);
-        ring.setStroke(dp(control, 1), 0x66FFFFFF);
-        control.setForeground(ring);
+        control.setBackground(playerOval(control, null));
+        clipToOval(control);
+        attachBlur(control, false);
+    }
+
+    private static Drawable playerFill(View host, int radius, @Nullable Bitmap blurred) {
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(ContextCompat.getColor(host.getContext(), R.color.mobile_glass_player));
+        fill.setCornerRadius(radius);
+        fill.setStroke(strokePx(host), PLAYER_HAIRLINE);
+        if (blurred == null) {
+            return fill;
+        }
+        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred, radius, false), fill});
+    }
+
+    private static Drawable playerOval(View host, @Nullable Bitmap blurred) {
+        GradientDrawable fill = new GradientDrawable();
+        fill.setShape(GradientDrawable.OVAL);
+        fill.setColor(ContextCompat.getColor(host.getContext(), R.color.mobile_glass_player));
+        fill.setStroke(strokePx(host), PLAYER_HAIRLINE);
+        if (blurred == null) {
+            return fill;
+        }
+        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred, 0, true), fill});
     }
 
     private static Drawable barDrawable(View bar, boolean bottom, @Nullable Bitmap blurred) {
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(ContextCompat.getColor(bar.getContext(), R.color.mobile_glass_bar));
         fill.setStroke(dp(bar, 1), hairline(bar.getContext()));
+        int radius = bottom ? dp(bar, 18) : 0;
         if (bottom) {
             fill.setCornerRadii(new float[] {
-                    dp(bar, 18), dp(bar, 18),
-                    dp(bar, 18), dp(bar, 18),
+                    radius, radius,
+                    radius, radius,
                     0, 0, 0, 0
             });
         }
         if (blurred == null) {
             return fill;
         }
-        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred), fill});
+        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred, radius, false), fill});
     }
 
     private static Drawable sheetDrawable(View sheet, @Nullable Bitmap blurred) {
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(ContextCompat.getColor(sheet.getContext(), R.color.mobile_glass_sheet));
+        int radius = dp(sheet, 20);
         fill.setCornerRadii(new float[] {
-                dp(sheet, 20), dp(sheet, 20),
-                dp(sheet, 20), dp(sheet, 20),
+                radius, radius,
+                radius, radius,
                 0, 0, 0, 0
         });
         fill.setStroke(dp(sheet, 1), hairline(sheet.getContext()));
         if (blurred == null) {
             return fill;
         }
-        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred), fill});
+        return new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred, radius, false), fill});
     }
 
     private static void attachBlur(@NonNull View host, boolean bottomBar) {
@@ -280,28 +311,43 @@ public final class LiquidGlass {
             return;
         }
         snapshot.recycle();
+        // RenderEffect runs on this background bitmap only. The host's child icons stay sharp.
         Bitmap blurred = blurWithRenderEffect(host.getContext(), crop);
         if (blurred != crop) {
             crop.recycle();
         }
         if (host.getId() == R.id.mobile_dialog_content || host.getId() == R.id.comments_sheet) {
             host.setBackground(sheetDrawable(host, blurred));
-        } else if (host.getId() == R.id.mobile_player_options
-                || host.getId() == R.id.mobile_player_transport
-                || host.getId() == R.id.mobile_player_bottom_row
-                || host.getId() == R.id.mobile_player_top_pill
-                || host.getId() == R.id.mobile_player_level_pill
-                || host.getId() == R.id.mobile_player_scrub_chapter) {
-            GradientDrawable fill = new GradientDrawable();
-            fill.setColor(ContextCompat.getColor(host.getContext(), R.color.mobile_glass_player));
-            fill.setCornerRadius(dp(host, host.getId() == R.id.mobile_player_options
-                    || host.getId() == R.id.mobile_player_transport
-                    || host.getId() == R.id.mobile_player_bottom_row ? 22 : 100));
-            fill.setStroke(dp(host, 1), 0x66FFFFFF);
-            host.setBackground(new LayerDrawable(new Drawable[] {new BitmapFillDrawable(blurred), fill}));
+        } else if (host.getId() == R.id.mobile_player_back) {
+            host.setBackground(playerOval(host, blurred));
+            clipToOval(host);
+        } else if (isPlayerGlass(host)) {
+            int radius = playerRadius(host);
+            host.setBackground(playerFill(host, radius, blurred));
+            clipToRound(host, radius);
         } else {
             host.setBackground(barDrawable(host, bottomBar, blurred));
         }
+    }
+
+    private static boolean isPlayerGlass(View host) {
+        int id = host.getId();
+        return id == R.id.mobile_player_options
+                || id == R.id.mobile_player_transport
+                || id == R.id.mobile_player_bottom_glass
+                || id == R.id.mobile_player_top_pill
+                || id == R.id.mobile_player_level_pill
+                || id == R.id.mobile_player_scrub_chapter;
+    }
+
+    private static int playerRadius(View host) {
+        int id = host.getId();
+        if (id == R.id.mobile_player_options
+                || id == R.id.mobile_player_transport
+                || id == R.id.mobile_player_bottom_glass) {
+            return dp(host, PLAYER_PILL_RADIUS_DP);
+        }
+        return dp(host, PLAYER_ROUND_RADIUS_DP);
     }
 
     /** Blur a small bitmap with RenderEffect by drawing an unattached ImageView. */
@@ -380,6 +426,29 @@ public final class LiquidGlass {
         }
     }
 
+    static void clipToRound(@NonNull View view, int radiusPx) {
+        final int radius = Math.max(0, radiusPx);
+        view.setClipToOutline(true);
+        view.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View host, Outline outline) {
+                outline.setRoundRect(0, 0, host.getWidth(), host.getHeight(), radius);
+            }
+        });
+        view.invalidateOutline();
+    }
+
+    private static void clipToOval(@NonNull View view) {
+        view.setClipToOutline(true);
+        view.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View host, Outline outline) {
+                outline.setOval(0, 0, host.getWidth(), host.getHeight());
+            }
+        });
+        view.invalidateOutline();
+    }
+
     private static int hairline(@NonNull android.content.Context context) {
         int accent = AccentMode.colorOnPage(context);
         int white = ContextCompat.getColor(context, R.color.mobile_glass_stroke);
@@ -394,17 +463,27 @@ public final class LiquidGlass {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
+    private static int strokePx(View view) {
+        return Math.max(1, Math.round(PLAYER_STROKE_DP * view.getResources().getDisplayMetrics().density));
+    }
+
     private static int dp(View view, int dp) {
         return Math.round(dp * view.getResources().getDisplayMetrics().density);
     }
 
-    /** Draws a blurred snapshot stretched to the host bounds, behind the glass tint. */
+    /** Draws a blurred snapshot clipped to the same rounded rect or oval as the glass stroke. */
     private static final class BitmapFillDrawable extends Drawable {
         private final Bitmap mBitmap;
         private final Paint mPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        private final Path mClip = new Path();
+        private final RectF mRect = new RectF();
+        private final float mRadius;
+        private final boolean mOval;
 
-        BitmapFillDrawable(Bitmap bitmap) {
+        BitmapFillDrawable(Bitmap bitmap, float radius, boolean oval) {
             mBitmap = bitmap;
+            mRadius = radius;
+            mOval = oval;
             mPaint.setAlpha(180);
         }
 
@@ -414,7 +493,19 @@ public final class LiquidGlass {
                 return;
             }
             Rect bounds = getBounds();
+            mRect.set(bounds);
+            mClip.reset();
+            if (mOval) {
+                mClip.addOval(mRect, Path.Direction.CW);
+            } else if (mRadius > 0f) {
+                mClip.addRoundRect(mRect, mRadius, mRadius, Path.Direction.CW);
+            } else {
+                mClip.addRect(mRect, Path.Direction.CW);
+            }
+            int save = canvas.save();
+            canvas.clipPath(mClip);
             canvas.drawBitmap(mBitmap, null, bounds, mPaint);
+            canvas.restoreToCount(save);
         }
 
         @Override

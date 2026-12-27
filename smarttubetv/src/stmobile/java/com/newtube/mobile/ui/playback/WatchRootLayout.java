@@ -3,9 +3,12 @@ package com.newtube.mobile.ui.playback;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.View;
 import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
+
+import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /**
  * NEWTUBE(seek bar): the watch page's column - the video box, then the page under it - drawing the
@@ -13,9 +16,13 @@ import androidx.annotation.Nullable;
  * hangs over the top of the page; drawn first, the box had that half painted over by the page's
  * opaque background. This and the video box leave their children unclipped (layout XML).
  *
- * <p>The two children never overlap, so touches go to one or the other - except the seek bar's
- * touch band, which straddles the video's edge: a {@link TouchRouter} claims those touches here,
- * before either child hit-tests them.</p>
+ * <p>The ambient glow is the first child and is laid out over the whole column without taking a
+ * LinearLayout slot. It is drawn first, then the page, then the video box, so the glow blooms
+ * behind the title and buttons and never covers the video pixels.</p>
+ *
+ * <p>The video box and the page never overlap, so touches go to one or the other - except the
+ * seek bar's touch band, which straddles the video's edge: a {@link TouchRouter} claims those
+ * touches here, before either child hit-tests them.</p>
  */
 public class WatchRootLayout extends LinearLayout {
 
@@ -47,9 +54,49 @@ public class WatchRootLayout extends LinearLayout {
     }
 
     @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        View glow = glowChild();
+        if (glow != null) {
+            // Keep the glow out of the vertical stack; it is sized to the column in onLayout.
+            glow.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY));
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        View glow = glowChild();
+        if (glow != null) {
+            int width = r - l;
+            int height = b - t;
+            glow.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            glow.layout(0, 0, width, height);
+        }
+    }
+
+    @Override
     protected int getChildDrawingOrder(int childCount, int drawingPosition) {
+        // children: 0 glow, 1 video, 2 page. Draw glow, then page, then video on top.
+        if (childCount >= 3 && glowChild() != null) {
+            if (drawingPosition == 0) {
+                return 0;
+            }
+            if (drawingPosition == childCount - 1) {
+                return 1;
+            }
+            return drawingPosition + 1;
+        }
         // 1, 2, ..., n-1, then 0: the first child (the video box) on top of the rest.
         return childCount < 2 ? drawingPosition : (drawingPosition + 1) % childCount;
+    }
+
+    @Nullable
+    private View glowChild() {
+        View child = getChildCount() > 0 ? getChildAt(0) : null;
+        return child != null && child.getId() == R.id.mobile_player_ambient_glow ? child : null;
     }
 
     @Override
