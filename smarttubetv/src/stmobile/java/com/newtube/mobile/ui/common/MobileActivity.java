@@ -20,6 +20,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.ui.playback.AmbientGlow;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 
 /**
@@ -49,6 +50,9 @@ public abstract class MobileActivity extends MotherActivity {
      * screen's views were built with (see {@link #checkTheme}).
      */
     private int mThemedLook;
+    /** Mini-player ambient stroke sampler; null on screens without a mini card. */
+    @androidx.annotation.Nullable
+    private AmbientGlow mMiniAmbient;
 
     /**
      * NEWTUBE(theme): every style set as this screen's theme, in order (the manifest's, and any
@@ -83,12 +87,40 @@ public abstract class MobileActivity extends MotherActivity {
         super.onPostCreate(savedInstanceState);
         LiquidGlass.install(this);
         AccentMode.apply(this);
+        startMiniAmbient();
     }
 
     @Override
     protected void onDestroy() {
+        if (mMiniAmbient != null) {
+            mMiniAmbient.stop();
+        }
         ThemeMode.unregister(this);
         super.onDestroy();
+    }
+
+    /** Sample the docked mini-player every 2.5 s so its hairline follows the video colour. */
+    private void startMiniAmbient() {
+        View mini = findViewById(R.id.mobile_mini_player);
+        if (mini == null) {
+            return;
+        }
+        if (mMiniAmbient == null) {
+            mMiniAmbient = new AmbientGlow(null, mini);
+        }
+        View frame = findViewById(R.id.mobile_mini_player_frame);
+        if (frame instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) frame;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof android.view.TextureView) {
+                    mMiniAmbient.setTexture((android.view.TextureView) child);
+                    break;
+                }
+            }
+        }
+        AmbientGlow.applyMiniStroke(mini);
+        mMiniAmbient.refreshEnabled();
     }
 
     @Override
@@ -315,11 +347,15 @@ public abstract class MobileActivity extends MotherActivity {
         checkTheme();
         LiquidGlass.install(this);
         AccentMode.apply(this);
+        startMiniAmbient();
     }
 
     @Override
     protected void onPause() {
         mResumed = false;
+        if (mMiniAmbient != null) {
+            mMiniAmbient.stop();
+        }
         super.onPause();
 
         ViewManager.unsetForegroundActivity(this);

@@ -69,6 +69,12 @@ public class AccentModeTest {
     }
 
     @Test
+    public void paleAccentsUseDarkInk() {
+        assertEquals(0xFF0F0F0F, AccentMode.onAccent(0xFFFFFFFF));
+        assertEquals(0xFFFFFFFF, AccentMode.onAccent(0xFFFF0033));
+    }
+
+    @Test
     public void dominantColourPrefersASaturatedSample() {
         Bitmap frame = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
         frame.eraseColor(Color.rgb(20, 20, 20));

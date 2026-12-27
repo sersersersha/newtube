@@ -161,8 +161,8 @@ public final class AccentMode {
             tintSwitch((SwitchMaterial) view, pageAccent);
         } else if (view instanceof ProgressBar) {
             tintProgress((ProgressBar) view, context, pageAccent, playerAccent);
-        } else if (view instanceof MaterialButton && view.getId() == R.id.mobile_error_action) {
-            // Keep the existing pill; only the ripple/text stays readable.
+        } else if (view instanceof MaterialButton) {
+            tintPrimaryButton((MaterialButton) view, context, pageAccent, playerAccent);
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -196,6 +196,37 @@ public final class AccentMode {
                 Color.argb(0x80, Color.red(accent), Color.green(accent), Color.blue(accent)),
                 0xFF757575
         }));
+    }
+
+    private static void tintPrimaryButton(MaterialButton button, Context context, int pageAccent, int playerAccent) {
+        int id = button.getId();
+        boolean subscribe = id == R.id.mobile_watch_subscribe;
+        if (subscribe) {
+            CharSequence label = button.getText();
+            if (label != null && label.toString().equals(context.getString(R.string.mobile_watch_subscribed))) {
+                return; // subscribed stays the quiet grey pill
+            }
+        }
+        if (id != R.id.mobile_error_action
+                && id != R.id.mobile_watch_subscribe
+                && id != R.id.mobile_signin_retry_button
+                && id != R.id.mobile_signin_open_button
+                && id != R.id.mobile_signin_reopen_button
+                && id != R.id.mobile_channel_uploads_play_all) {
+            return;
+        }
+        int fill = id == R.id.mobile_watch_subscribe ? playerAccent : pageAccent;
+        button.setBackgroundTintList(ColorStateList.valueOf(fill));
+        button.setTextColor(onAccent(fill));
+    }
+
+    /** Dark ink on a pale accent (White, light Green); white ink otherwise. */
+    static int onAccent(int accent) {
+        int r = Color.red(accent);
+        int g = Color.green(accent);
+        int b = Color.blue(accent);
+        double luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0;
+        return luma > 0.55 ? 0xFF0F0F0F : 0xFFFFFFFF;
     }
 
     private static void tintProgress(ProgressBar bar, Context context, int pageAccent, int playerAccent) {

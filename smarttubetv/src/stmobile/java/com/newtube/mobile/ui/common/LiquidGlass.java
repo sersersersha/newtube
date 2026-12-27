@@ -151,6 +151,7 @@ public final class LiquidGlass {
         mini.setRadius(dp(card, 16));
         mini.setStrokeWidth(dp(card, 1));
         mini.setStrokeColor(hairline(card.getContext()));
+        com.newtube.mobile.ui.playback.AmbientGlow.applyMiniStroke(mini);
     }
 
     public static void glassPlayerChrome(@Nullable View chrome) {
@@ -314,9 +315,47 @@ public final class LiquidGlass {
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
             image.draw(canvas);
+            // An unattached ImageView often skips the hardware RenderEffect pass, so a
+            // cheap box blur on the already-downscaled snapshot keeps the frost visible.
+            boxBlur(out, 3);
             return out;
         } catch (RuntimeException e) {
+            boxBlur(source, 3);
             return source;
+        }
+    }
+
+    /** Separable box blur. Radius is in snapshot pixels; the snapshot is already 1/8 scale. */
+    static void boxBlur(@NonNull Bitmap bitmap, int radius) {
+        int w = bitmap.getWidth();
+        int h = bitmap.getHeight();
+        if (w <= 1 || h <= 1 || radius < 1) {
+            return;
+        }
+        int[] src = new int[w * h];
+        int[] dst = new int[w * h];
+        bitmap.getPixels(src, 0, w, 0, 0, w, h);
+        blurPass(src, dst, w, h, radius, true);
+        blurPass(dst, src, w, h, radius, false);
+        bitmap.setPixels(src, 0, w, 0, 0, w, h);
+    }
+
+    private static void blurPass(int[] src, int[] dst, int w, int h, int radius, boolean horizontal) {
+        int span = radius * 2 + 1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int a = 0, r = 0, g = 0, b = 0;
+                for (int k = -radius; k <= radius; k++) {
+                    int sx = horizontal ? Math.max(0, Math.min(w - 1, x + k)) : x;
+                    int sy = horizontal ? y : Math.max(0, Math.min(h - 1, y + k));
+                    int c = src[sy * w + sx];
+                    a += (c >>> 24) & 0xFF;
+                    r += (c >>> 16) & 0xFF;
+                    g += (c >>> 8) & 0xFF;
+                    b += c & 0xFF;
+                }
+                dst[y * w + x] = ((a / span) << 24) | ((r / span) << 16) | ((g / span) << 8) | (b / span);
+            }
         }
     }
 

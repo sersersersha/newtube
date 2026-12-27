@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.TextureView;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
@@ -20,8 +21,10 @@ public final class AmbientGlow {
     static final long INTERVAL_MS = 2500L;
     private static final int SAMPLE = 24;
 
+    private static volatile int sLastColor = AccentMode.colorOnPlayer();
+
     private final Handler mHandler = new Handler(Looper.getMainLooper());
-    private final AmbientGlowView mGlow;
+    @Nullable private final AmbientGlowView mGlow;
     @Nullable private final View mMiniPlayer;
     @Nullable private TextureView mTexture;
     private boolean mRunning;
@@ -38,9 +41,27 @@ public final class AmbientGlow {
         }
     };
 
-    public AmbientGlow(AmbientGlowView glow, @Nullable View miniPlayer) {
+    public AmbientGlow(@Nullable AmbientGlowView glow, @Nullable View miniPlayer) {
         mGlow = glow;
         mMiniPlayer = miniPlayer;
+    }
+
+    public static int lastColor() {
+        return sLastColor;
+    }
+
+    /** Paint the last sampled video colour onto a mini-player hairline. */
+    public static void applyMiniStroke(@Nullable View miniPlayer) {
+        if (!(miniPlayer instanceof MaterialCardView)) {
+            return;
+        }
+        MaterialCardView card = (MaterialCardView) miniPlayer;
+        if (!AccentMode.isAmbientGlowEnabled()) {
+            card.setStrokeColor(0x66FFFFFF);
+            return;
+        }
+        int color = sLastColor;
+        card.setStrokeColor(Color.argb(0xAA, Color.red(color), Color.green(color), Color.blue(color)));
     }
 
     public void setTexture(@Nullable TextureView texture) {
@@ -49,7 +70,9 @@ public final class AmbientGlow {
 
     public void start() {
         boolean on = AccentMode.isAmbientGlowEnabled();
-        mGlow.setGlowEnabled(on);
+        if (mGlow != null) {
+            mGlow.setGlowEnabled(on);
+        }
         applyMini(on ? mLastColor : Color.TRANSPARENT);
         if (!on) {
             stop();
@@ -72,7 +95,9 @@ public final class AmbientGlow {
         if (AccentMode.isAmbientGlowEnabled()) {
             start();
         } else {
-            mGlow.setGlowEnabled(false);
+            if (mGlow != null) {
+                mGlow.setGlowEnabled(false);
+            }
             applyMini(Color.TRANSPARENT);
             stop();
         }
@@ -85,6 +110,11 @@ public final class AmbientGlow {
         }
         TextureView texture = mTexture;
         if (texture == null || !texture.isAvailable()) {
+            texture = textureFromMini();
+            mTexture = texture;
+        }
+        if (texture == null || !texture.isAvailable()) {
+            applyMiniStroke(mMiniPlayer);
             return;
         }
         Bitmap frame;
@@ -99,8 +129,36 @@ public final class AmbientGlow {
         int color = dominant(frame);
         frame.recycle();
         mLastColor = color;
-        mGlow.setGlowColor(color);
+        sLastColor = color;
+        if (mGlow != null) {
+            mGlow.setGlowColor(color);
+        }
         applyMini(color);
+    }
+
+    @Nullable
+    private TextureView textureFromMini() {
+        if (!(mMiniPlayer instanceof ViewGroup)) {
+            return null;
+        }
+        return findTexture((ViewGroup) mMiniPlayer);
+    }
+
+    @Nullable
+    private static TextureView findTexture(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof TextureView) {
+                return (TextureView) child;
+            }
+            if (child instanceof ViewGroup) {
+                TextureView nested = findTexture((ViewGroup) child);
+                if (nested != null) {
+                    return nested;
+                }
+            }
+        }
+        return null;
     }
 
     private void applyMini(int color) {

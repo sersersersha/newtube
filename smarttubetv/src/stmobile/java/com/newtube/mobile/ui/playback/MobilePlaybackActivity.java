@@ -4843,6 +4843,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (mAmbientGlow != null) {
             mAmbientGlow.setTexture(mVideoTexture);
+            if (mIsResumed) {
+                mAmbientGlow.refreshEnabled();
+            }
         }
 
         mVideoStill = new ImageView(this);
