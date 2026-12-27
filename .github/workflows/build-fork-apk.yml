@@ -1,0 +1,81 @@
+name: Build fork debug APK
+
+# Secret-free phone debug APK for this fork. Official release, F-Droid, and
+# attestation workflows stay on their own triggers and are not used here.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # smarttubetv/build.gradle ndkVersion; translations.yml installs the same package
+      # before :smarttubetv:assembleStmobileDebug.
+      NDK_VERSION: 21.0.6113669
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # translations.yml and release.yml build this app with JDK 21.
+      # docs/BUILDING.md also allows JDK 17; compileOptions target Java 17.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install SDK platform and NDK
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" \
+            "ndk;${NDK_VERSION}" > /dev/null
+
+      - name: Build the debug APK
+        run: ./gradlew --no-daemon :smarttubetv:assembleStmobileDebug
+
+      - name: Verify APK output
+        id: apk
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find smarttubetv/build/outputs -type f -name '*.apk' | sort)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "::error::No APK was produced by :smarttubetv:assembleStmobileDebug"
+            exit 1
+          fi
+          {
+            echo "### Fork debug APK"
+            echo
+            echo "- Build task: \`:smarttubetv:assembleStmobileDebug\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo
+            echo "| File | Size |"
+            echo "| :--- | ---: |"
+            for apk in "${apks[@]}"; do
+              size=$(stat -c '%s' "$apk")
+              echo "| \`$(basename "$apk")\` | ${size} bytes |"
+              echo "APK $(basename "$apk") ${size} bytes"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: newtube-glass-debug-apk
+          path: |
+            smarttubetv/build/outputs/apk/stmobile/debug/*.apk
+            smarttubetv/build/outputs/renamed_apks/stmobileDebug/*.apk
+          if-no-files-found: error

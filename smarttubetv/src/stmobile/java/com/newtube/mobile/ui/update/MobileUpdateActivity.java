@@ -33,6 +33,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.liskovsoft.appupdatechecker2.ReleaseNotes;
 import com.liskovsoft.appupdatechecker2.UpdateInfo;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.MobileActivity;
 import com.newtube.mobile.update.AppUpdates;
@@ -154,6 +155,11 @@ public class MobileUpdateActivity extends MobileActivity implements AppUpdates.L
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        if (!BuildConfig.IN_APP_UPDATES) {
+            finish();
+            return;
+        }
 
         mUpdates = AppUpdates.instance(this);
         mMode = getIntent().getIntExtra(EXTRA_MODE, MODE_UPDATE);
