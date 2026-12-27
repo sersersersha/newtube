@@ -106,6 +106,10 @@ final class AppPages {
                 context.getString(R.string.mobile_settings_ambient_glow_summary),
                 AccentMode::isAmbientGlowEnabled,
                 on -> AccentMode.setAmbientGlowEnabled(context, on)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_liquid_glass_player),
+                context.getString(R.string.mobile_settings_liquid_glass_player_summary),
+                AccentMode::isLiquidGlassPlayerEnabled,
+                on -> AccentMode.setLiquidGlassPlayerEnabled(context, on)));
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_appearance), rows);
     }
 

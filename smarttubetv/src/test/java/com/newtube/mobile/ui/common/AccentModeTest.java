@@ -38,6 +38,7 @@ public class AccentModeTest {
         assertEquals(AccentMode.RED, AccentMode.get());
         assertEquals(0xFFFF0033, AccentMode.color());
         assertTrue(AccentMode.isAmbientGlowEnabled());
+        assertTrue(AccentMode.isLiquidGlassPlayerEnabled());
     }
 
     @Test
@@ -45,11 +46,13 @@ public class AccentModeTest {
         Context context = RuntimeEnvironment.getApplication();
         AccentMode.set(context, AccentMode.PURPLE);
         AccentMode.setAmbientGlowEnabled(context, false);
+        AccentMode.setLiquidGlassPlayerEnabled(context, false);
 
         AccentMode.init(context);
         assertEquals(AccentMode.PURPLE, AccentMode.get());
         assertEquals(0xFF8B5CF6, AccentMode.color());
         assertFalse(AccentMode.isAmbientGlowEnabled());
+        assertFalse(AccentMode.isLiquidGlassPlayerEnabled());
     }
 
     @Test

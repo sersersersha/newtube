@@ -72,6 +72,7 @@ final class SettingsSearch {
             {R.string.mobile_theme_pure_black, R.string.mobile_settings_search_kw_pure_black},
             {R.string.mobile_settings_accent, R.string.mobile_settings_search_kw_accent},
             {R.string.mobile_settings_ambient_glow, R.string.mobile_settings_search_kw_ambient_glow},
+            {R.string.mobile_settings_liquid_glass_player, R.string.mobile_settings_search_kw_liquid_glass_player},
             {R.string.mobile_settings_country, R.string.mobile_settings_search_kw_country},
             {R.string.mobile_settings_start_screen, R.string.mobile_settings_search_kw_start_screen},
             {R.string.mobile_settings_interface_size, R.string.mobile_settings_search_kw_interface_size},

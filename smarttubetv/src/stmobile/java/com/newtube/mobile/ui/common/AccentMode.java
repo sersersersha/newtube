@@ -34,9 +34,11 @@ public final class AccentMode {
     private static final String PREFS = "newtube_appearance";
     private static final String KEY_ACCENT = "accent";
     private static final String KEY_AMBIENT = "ambient_glow";
+    private static final String KEY_LIQUID_GLASS = "liquid_glass_player";
 
     private static volatile int sAccent = RED;
     private static volatile boolean sAmbientGlow = true;
+    private static volatile boolean sLiquidGlassPlayer = true;
     private static volatile boolean sReady;
 
     private AccentMode() {
@@ -46,6 +48,7 @@ public final class AccentMode {
         SharedPreferences prefs = prefs(context);
         sAccent = sanitize(prefs.getInt(KEY_ACCENT, RED));
         sAmbientGlow = prefs.getBoolean(KEY_AMBIENT, true);
+        sLiquidGlassPlayer = prefs.getBoolean(KEY_LIQUID_GLASS, true);
         sReady = true;
     }
 
@@ -87,6 +90,22 @@ public final class AccentMode {
             if (scroll != null && scroll.getBackground() != null) {
                 scroll.getBackground().mutate().setAlpha(on ? 0 : 255);
             }
+        }
+    }
+
+    public static boolean isLiquidGlassPlayerEnabled() {
+        return sLiquidGlassPlayer;
+    }
+
+    public static void setLiquidGlassPlayerEnabled(@NonNull Context context, boolean on) {
+        ensure(context);
+        if (on == sLiquidGlassPlayer) {
+            return;
+        }
+        sLiquidGlassPlayer = on;
+        prefs(context).edit().putBoolean(KEY_LIQUID_GLASS, on).apply();
+        if (context instanceof Activity) {
+            LiquidGlass.applyPlayerOverlay((Activity) context);
         }
     }
 

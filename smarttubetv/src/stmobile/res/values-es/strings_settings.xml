@@ -38,6 +38,8 @@
     <string name="mobile_settings_accent_white">Blanco</string>
     <string name="mobile_settings_ambient_glow">Brillo ambiental</string>
     <string name="mobile_settings_ambient_glow_summary">Color suave del vídeo alrededor del reproductor</string>
+    <string name="mobile_settings_liquid_glass_player">Controles Liquid Glass del reproductor</string>
+    <string name="mobile_settings_liquid_glass_player_summary">Píldoras esmeriladas en el reproductor. Desactivado muestra iconos y texto sin fondo</string>
     <string name="mobile_settings_general_summary_value">Tema %1$s, idioma, pantalla de inicio</string>
     <string name="mobile_settings_theme_system_short">del sistema</string>
     <string name="mobile_settings_theme_light_short">claro</string>

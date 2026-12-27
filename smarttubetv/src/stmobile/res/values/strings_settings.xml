@@ -40,6 +40,8 @@
     <string name="mobile_settings_accent_white">White</string>
     <string name="mobile_settings_ambient_glow">Ambient glow</string>
     <string name="mobile_settings_ambient_glow_summary">Soft colour from the video around the player</string>
+    <string name="mobile_settings_liquid_glass_player">Liquid Glass Player Controls</string>
+    <string name="mobile_settings_liquid_glass_player_summary">Frosted pills on the player. Off shows bare icons and text</string>
     <string name="mobile_settings_general_summary_value">%1$s theme, language, start screen</string>
     <string name="mobile_settings_theme_system_short">System</string>
     <string name="mobile_settings_theme_light_short">Light</string>

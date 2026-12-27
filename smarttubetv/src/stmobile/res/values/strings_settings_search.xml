@@ -11,6 +11,7 @@
     <string name="mobile_settings_search_kw_pure_black">amoled oled black dark mode night battery</string>
     <string name="mobile_settings_search_kw_accent">appearance color colour theme red purple blue green white</string>
     <string name="mobile_settings_search_kw_ambient_glow">appearance glow vignette player ambient light</string>
+    <string name="mobile_settings_search_kw_liquid_glass_player">appearance glass player controls minimal overlay pills</string>
     <string name="mobile_settings_search_kw_country">country region</string>
     <string name="mobile_settings_search_kw_start_screen">launch startup opens on default tab home page</string>
     <string name="mobile_settings_search_kw_interface_size">ui scale zoom font text size density bigger smaller</string>

@@ -15,6 +15,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -52,10 +53,12 @@ public final class LiquidGlass {
         View content = activity.findViewById(android.R.id.content);
         if (content != null && Boolean.TRUE.equals(content.getTag(TAG_INSTALLED))) {
             refreshAccent(activity);
+            applyPlayerOverlay(activity);
             return;
         }
         applyKnown(activity);
         refreshAccent(activity);
+        applyPlayerOverlay(activity);
         if (content != null) {
             content.setTag(TAG_INSTALLED, Boolean.TRUE);
         }
@@ -90,13 +93,6 @@ public final class LiquidGlass {
         glassSheet(activity.findViewById(R.id.mobile_dialog_content));
         glassBar(activity.findViewById(R.id.comments_header), false);
         glassMini(activity.findViewById(R.id.mobile_mini_player));
-        glassPlayerChrome(activity.findViewById(R.id.mobile_player_options));
-        glassPlayerChrome(activity.findViewById(R.id.mobile_player_transport));
-        glassPlayerChrome(activity.findViewById(R.id.mobile_player_bottom_glass));
-        glassRoundControl(activity.findViewById(R.id.mobile_player_back));
-        glassControl(activity.findViewById(R.id.mobile_player_top_pill));
-        glassControl(activity.findViewById(R.id.mobile_player_level_pill));
-        glassControl(activity.findViewById(R.id.mobile_player_scrub_chapter));
 
         View settingsRoot = activity.findViewById(R.id.settings_container);
         if (settingsRoot instanceof ViewGroup) {
@@ -166,6 +162,54 @@ public final class LiquidGlass {
         mini.setStrokeColor(hairline(card.getContext()));
         mini.setClipToOutline(true);
         com.newtube.mobile.ui.playback.AmbientGlow.applyMiniStroke(mini);
+    }
+
+    /** Apply or strip player-overlay glass. Other app chrome is left alone. */
+    public static void applyPlayerOverlay(@NonNull Activity activity) {
+        if (AccentMode.isLiquidGlassPlayerEnabled()) {
+            glassPlayerChrome(activity.findViewById(R.id.mobile_player_options));
+            glassPlayerChrome(activity.findViewById(R.id.mobile_player_transport));
+            glassPlayerChrome(activity.findViewById(R.id.mobile_player_bottom_glass));
+            glassRoundControl(activity.findViewById(R.id.mobile_player_back));
+            glassControl(activity.findViewById(R.id.mobile_player_top_pill));
+            glassControl(activity.findViewById(R.id.mobile_player_level_pill));
+            glassControl(activity.findViewById(R.id.mobile_player_scrub_chapter));
+            return;
+        }
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_options));
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_transport));
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_bottom_glass));
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_back));
+        restoreBorderlessRipple(activity.findViewById(R.id.mobile_player_back));
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_top_pill));
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_level_pill));
+        clearPlayerGlass(activity.findViewById(R.id.mobile_player_scrub_chapter));
+        View bottomGlass = activity.findViewById(R.id.mobile_player_bottom_glass);
+        if (bottomGlass != null) {
+            bottomGlass.setVisibility(View.GONE);
+        }
+    }
+
+    private static void clearPlayerGlass(@Nullable View view) {
+        if (view == null) {
+            return;
+        }
+        view.setBackground(null);
+        view.setForeground(null);
+        view.setElevation(0f);
+        view.setClipToOutline(false);
+        view.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+    }
+
+    private static void restoreBorderlessRipple(@Nullable View view) {
+        if (view == null) {
+            return;
+        }
+        TypedValue out = new TypedValue();
+        if (view.getContext().getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless, out, true)) {
+            view.setBackgroundResource(out.resourceId);
+        }
     }
 
     public static void glassPlayerChrome(@Nullable View chrome) {

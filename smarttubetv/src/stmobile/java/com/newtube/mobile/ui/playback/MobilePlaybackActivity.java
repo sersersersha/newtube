@@ -128,6 +128,7 @@ import com.newtube.mobile.downloads.DownloadOption;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
 import com.newtube.mobile.ui.common.AccentMode;
+import com.newtube.mobile.ui.common.LiquidGlass;
 import com.newtube.mobile.ui.common.FrameGate;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.MagneticDrag;
@@ -777,6 +778,16 @@ public class MobilePlaybackActivity extends MobileActivity
                 showChaptersSheet();
             }
         });
+        applyPlayerOverlayChrome();
+    }
+
+    /** Reapply the Liquid Glass / minimal player chrome after bind, resume, or a settings change. */
+    private void applyPlayerOverlayChrome() {
+        LiquidGlass.applyPlayerOverlay(this);
+        if (mBottomGlass != null) {
+            mBottomGlass.setVisibility(mControlsVisible && !mIsInPip
+                    && AccentMode.isLiquidGlassPlayerEnabled() ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void setupControls() {
@@ -1503,6 +1514,7 @@ public class MobilePlaybackActivity extends MobileActivity
     @Override
     protected void onResume() {
         super.onResume();
+        applyPlayerOverlayChrome();
 
         PlayerTransitionBridge.LaunchSnapshot launch = PlayerTransitionBridge.take();
 
@@ -2290,7 +2302,8 @@ public class MobilePlaybackActivity extends MobileActivity
             lp.bottomMargin = pillBottom;
             mBottomGlass.setLayoutParams(lp);
         }
-        mBottomGlass.setVisibility(mControlsVisible ? View.VISIBLE : View.GONE);
+        mBottomGlass.setVisibility(mControlsVisible && AccentMode.isLiquidGlassPlayerEnabled()
+                ? View.VISIBLE : View.GONE);
         if (mControlsVisible && mTimeBar != null && !mSeekPillInsetsPosted
                 && (mPositionView == null || mPositionView.getWidth() == 0)) {
             mSeekPillInsetsPosted = true;
@@ -3642,8 +3655,9 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         mTimeBar.setShown(true, animate);
         if (mBottomGlass != null) {
-            mBottomGlass.setVisibility(View.VISIBLE);
+            mBottomGlass.setVisibility(AccentMode.isLiquidGlassPlayerEnabled() ? View.VISIBLE : View.GONE);
         }
+        LiquidGlass.applyPlayerOverlay(this);
         applyControlsInsets();
         updatePlayPauseIcon();
 
