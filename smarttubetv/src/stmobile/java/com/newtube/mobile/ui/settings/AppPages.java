@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.CardMenuMigration;
 import com.newtube.mobile.ui.common.MobileSnackbar;
+import com.newtube.mobile.ui.common.AccentMode;
 import com.newtube.mobile.ui.common.ThemeMode;
 
 import java.util.ArrayList;
@@ -84,6 +85,28 @@ final class AppPages {
                 generalData::is24HourLocaleEnabled, generalData::set24HourLocaleEnabled).needsRestart());
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_general), rows);
+    }
+
+    /** Accent colour (five presets) and the player ambient-glow switch. */
+    static SettingsPages.Page appearance(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_accent))
+                .option(context.getString(R.string.mobile_settings_accent_red), AccentMode.RED)
+                .option(context.getString(R.string.mobile_settings_accent_purple), AccentMode.PURPLE)
+                .option(context.getString(R.string.mobile_settings_accent_blue), AccentMode.BLUE)
+                .option(context.getString(R.string.mobile_settings_accent_green), AccentMode.GREEN)
+                .option(context.getString(R.string.mobile_settings_accent_white), AccentMode.WHITE)
+                .bind(AccentMode::get, accent -> {
+                    AccentMode.set(context, accent);
+                    if (context instanceof android.app.Activity) {
+                        AccentMode.apply((android.app.Activity) context);
+                    }
+                }));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_ambient_glow),
+                context.getString(R.string.mobile_settings_ambient_glow_summary),
+                AccentMode::isAmbientGlowEnabled,
+                on -> AccentMode.setAmbientGlowEnabled(context, on)));
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_appearance), rows);
     }
 
     /** The tab NewTube opens on: the enabled sections, then pinned channels and playlists. */

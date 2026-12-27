@@ -71,10 +71,18 @@ public abstract class MobileActivity extends MotherActivity {
         // NEWTUBE(theme): pure black, before anything reads the theme (the window background, the
         // decor, the first inflation). The night bits are already this screen's (attachBaseContext).
         ThemeMode.applyPalette(this);
+        AccentMode.init(this);
         super.onCreate(savedInstanceState);
         MobileSnackbar.install(getApplication()); // NEWTUBE(snackbar): tracks the screen in front
         mThemedLook = ThemeMode.currentLook(this);
         ThemeMode.register(this);
+    }
+
+    @Override
+    protected void onPostCreate(Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        LiquidGlass.install(this);
+        AccentMode.apply(this);
     }
 
     @Override
@@ -305,6 +313,8 @@ public abstract class MobileActivity extends MotherActivity {
         // theme changed.
         mResumed = true;
         checkTheme();
+        LiquidGlass.install(this);
+        AccentMode.apply(this);
     }
 
     @Override

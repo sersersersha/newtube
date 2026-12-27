@@ -73,6 +73,10 @@ public class PlayerTimeBar extends View implements TimeBar {
     static final int BUFFERED_COLOR = 0x80FFFFFF;
     static final int UNPLAYED_COLOR = 0x33FFFFFF;
 
+    private int mPlayedColor = PLAYED_COLOR;
+    private int mPlayedTailColor = PLAYED_TAIL_COLOR;
+    private int mBufferedColor = BUFFERED_COLOR;
+
     private static final float TRACK_DP = 2f;
     private static final float TRACK_DRAGGING_DP = 3f;
     private static final float GAP_DP = 2f;
@@ -212,9 +216,9 @@ public class PlayerTimeBar extends View implements TimeBar {
         mDensity = getResources().getDisplayMetrics().density;
         mTouchDensity = context.getApplicationContext().getResources().getConfiguration().densityDpi / 160f;
         mTailPx = dp(TAIL_DP);
-        mPlayedPaint.setColor(PLAYED_COLOR);
+        mPlayedPaint.setColor(mPlayedColor);
         mPlayedPaint.setShader(new LinearGradient(0f, 0f, mTailPx, 0f,
-                PLAYED_COLOR, PLAYED_TAIL_COLOR, Shader.TileMode.CLAMP));
+                mPlayedColor, mPlayedTailColor, Shader.TileMode.CLAMP));
         setFocusable(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
@@ -225,6 +229,17 @@ public class PlayerTimeBar extends View implements TimeBar {
 
     public void setCancelListener(@Nullable CancelListener listener) {
         mCancelListener = listener;
+    }
+
+    /** Appearance accent: played track, tail and scrubber follow the chosen preset. */
+    public void setAccentColors(int played, int buffered) {
+        mPlayedColor = played;
+        mPlayedTailColor = played;
+        mBufferedColor = buffered;
+        mPlayedPaint.setColor(played);
+        mPlayedPaint.setShader(new LinearGradient(0f, 0f, mTailPx, 0f,
+                played, played, Shader.TileMode.CLAMP));
+        invalidate();
     }
 
     /** Portrait: the track lies on the view's bottom edge (the video's). Fullscreen: centered. */
@@ -465,7 +480,7 @@ public class PlayerTimeBar extends View implements TimeBar {
                 float bufferedLeft = Math.max(segmentLeft, playedX);
                 float bufferedRight = Math.min(segmentRight, bufferedX);
                 if (bufferedLeft < bufferedRight) {
-                    drawRect(canvas, bufferedLeft, top, bufferedRight, bottom, BUFFERED_COLOR, restAlpha);
+                    drawRect(canvas, bufferedLeft, top, bufferedRight, bottom, mBufferedColor, restAlpha);
                 }
             }
             float playedRight = Math.min(segmentRight, playedX);
@@ -500,7 +515,7 @@ public class PlayerTimeBar extends View implements TimeBar {
         if (radius > 0.5f && hasDuration) {
             float restRadius = dp(SCRUBBER_DP) / 2f;
             float cx = Math.max(left + restRadius, Math.min(right - restRadius, playedX));
-            mPaint.setColor(PLAYED_COLOR);
+            mPaint.setColor(mPlayedColor);
             canvas.drawCircle(cx, (top + bottom) / 2f, radius, mPaint);
         }
     }

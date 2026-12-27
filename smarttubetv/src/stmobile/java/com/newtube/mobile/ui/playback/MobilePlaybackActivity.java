@@ -200,6 +200,8 @@ public class MobilePlaybackActivity extends MobileActivity
      * video's bottom edge as a thin progress line while the controls are hidden.
      */
     private PlayerTimeBar mTimeBar;
+    @Nullable private AmbientGlowView mAmbientGlowView;
+    @Nullable private AmbientGlow mAmbientGlow;
     /** The row on the bar: time, current chapter, fullscreen. */
     @Nullable private View mBottomRow;
     /** Previous / play-pause / next, and the top-right options: they step aside while scrubbing. */
@@ -687,6 +689,10 @@ public class MobilePlaybackActivity extends MobileActivity
         mLiveChip = findViewById(R.id.mobile_player_live);
         mLiveChip.setOnClickListener(v -> jumpToLiveEdge());
         mTimeBar = findViewById(R.id.mobile_player_time_bar);
+        mAmbientGlowView = findViewById(R.id.mobile_player_ambient_glow);
+        if (mAmbientGlowView != null) {
+            mAmbientGlow = new AmbientGlow(mAmbientGlowView, null);
+        }
         mBottomRow = findViewById(R.id.mobile_player_bottom_row);
         mTransport = findViewById(R.id.mobile_player_transport);
         mOptionsRow = findViewById(R.id.mobile_player_options);
@@ -1459,6 +1465,9 @@ public class MobilePlaybackActivity extends MobileActivity
         PlayerTransitionBridge.LaunchSnapshot launch = PlayerTransitionBridge.take();
 
         mIsResumed = true;
+        if (mAmbientGlow != null) {
+            mAmbientGlow.refreshEnabled();
+        }
         if (mControlsVisible && !isPlayerSheetShown()) {
             // NEWTUBE(sheet-landscape): back from a picker screen (Repeat, Zoom...) that held the
             // controls up. It only paused this screen, so onStart's countdown does not run.
@@ -1601,6 +1610,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mIsResumed = false;
         updateOrientationHandBackListener();
+        if (mAmbientGlow != null) {
+            mAmbientGlow.stop();
+        }
 
         super.onPause();
     }
@@ -1697,6 +1709,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
+        if (mAmbientGlow != null) {
+            mAmbientGlow.stop();
+        }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
@@ -4826,6 +4841,9 @@ public class MobilePlaybackActivity extends MobileActivity
         mVideoTexture.setSurfaceTextureListener(mVideoTextureListener);
         contentFrame.addView(mVideoTexture, 0, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (mAmbientGlow != null) {
+            mAmbientGlow.setTexture(mVideoTexture);
+        }
 
         mVideoStill = new ImageView(this);
         mVideoStill.setScaleType(ImageView.ScaleType.FIT_XY);

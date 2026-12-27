@@ -28,6 +28,16 @@
     <string name="mobile_settings_group_other">Otros</string>
     <string name="mobile_settings_general">General</string>
     <string name="mobile_settings_general_summary">Tema, idioma, pantalla de inicio</string>
+    <string name="mobile_settings_appearance">Apariencia</string>
+    <string name="mobile_settings_appearance_summary">Color de acento y brillo ambiental</string>
+    <string name="mobile_settings_accent">Color de acento</string>
+    <string name="mobile_settings_accent_red">Rojo</string>
+    <string name="mobile_settings_accent_purple">Morado</string>
+    <string name="mobile_settings_accent_blue">Azul</string>
+    <string name="mobile_settings_accent_green">Verde</string>
+    <string name="mobile_settings_accent_white">Blanco</string>
+    <string name="mobile_settings_ambient_glow">Brillo ambiental</string>
+    <string name="mobile_settings_ambient_glow_summary">Color suave del vídeo alrededor del reproductor</string>
     <string name="mobile_settings_general_summary_value">Tema %1$s, idioma, pantalla de inicio</string>
     <string name="mobile_settings_theme_system_short">del sistema</string>
     <string name="mobile_settings_theme_light_short">claro</string>

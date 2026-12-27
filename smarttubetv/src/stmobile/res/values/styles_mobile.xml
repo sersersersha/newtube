@@ -162,7 +162,7 @@
       the colour runs under the gesture bar to the display edge.
     -->
     <style name="Widget.NewTube.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
-        <item name="backgroundTint">?attr/newtubeColorSurface</item>
+        <item name="backgroundTint">@color/mobile_glass_sheet</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.NewTube.BottomSheet</item>
         <!-- NEWTUBE(sheet-landscape): MaterialComponents squares an EXPANDED sheet's corners
              (Material3 turns this off), so every sheet that opened fully - the gear and its More
@@ -286,7 +286,7 @@
       next to the bottom sheets (user feedback).
     -->
     <style name="MobileAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorSurface">?attr/newtubeColorSurface</item>
+        <item name="colorSurface">@color/mobile_glass_sheet</item>
         <!-- Same trap as the sheets: the dialog's 24dp elevation blended white into colorSurface,
              so in the dark theme every dialog came out grey (#3F3F3F-ish) instead of the
              #1E1E1E of the sheets beside it. -->

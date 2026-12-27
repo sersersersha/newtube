@@ -79,4 +79,11 @@
     <color name="mobile_player_on_video">#FFFFFF</color>
     <color name="mobile_player_pill">#26FFFFFF</color>
     <color name="mobile_player_cast_active">#4FC3F7</color>
+
+    <!-- Liquid glass: translucent fills and a hairline that catches the edge. Night values live
+         in values-night; the player chrome stays dark in both themes. -->
+    <color name="mobile_glass_bar">#B8FFFFFF</color>
+    <color name="mobile_glass_sheet">#CCFFFFFF</color>
+    <color name="mobile_glass_stroke">#66FFFFFF</color>
+    <color name="mobile_glass_player">#4D000000</color>
 </resources>
