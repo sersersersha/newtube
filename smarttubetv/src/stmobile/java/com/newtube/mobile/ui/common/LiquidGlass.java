@@ -32,7 +32,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 public final class LiquidGlass {
     private static final float BLUR_RADIUS = 28f;
     private static final int SNAPSHOT_SCALE = 8;
-    private static final int TAG_INSTALLED = 0x61A56;
+    private static final int TAG_INSTALLED = R.id.liquid_glass_installed;
 
     private LiquidGlass() {
     }
@@ -226,7 +226,13 @@ public final class LiquidGlass {
         if (Build.VERSION.SDK_INT < 31) {
             return;
         }
-        host.post(() -> captureBlur(host, bottomBar));
+        host.post(() -> {
+            try {
+                captureBlur(host, bottomBar);
+            } catch (RuntimeException ignored) {
+                // Frost is decorative. A snapshot failure must leave the translucent fill.
+            }
+        });
     }
 
     private static void captureBlur(@NonNull View host, boolean bottomBar) {
@@ -252,11 +258,11 @@ public final class LiquidGlass {
         try {
             root.draw(canvas);
         } catch (RuntimeException ignored) {
-            host.setVisibility(oldVisibility);
             snapshot.recycle();
             return;
+        } finally {
+            host.setVisibility(oldVisibility);
         }
-        host.setVisibility(oldVisibility);
 
         int[] loc = new int[2];
         host.getLocationOnScreen(loc);

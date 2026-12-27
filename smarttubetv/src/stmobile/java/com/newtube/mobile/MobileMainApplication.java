@@ -128,6 +128,13 @@ public class MobileMainApplication extends MainApplication {
 
     @Override
     public void onCreate() {
+        // The crash screen runs in its own process. Skip the phone startup work there so a
+        // startup crash cannot take the log screen down with it.
+        if (com.newtube.mobile.ui.crash.DebugCrashReporter.isCrashProcess(this)) {
+            super.onCreate();
+            return;
+        }
+
         // The shell-protected benchmark fixture uses only bundled media. Suppress speculative
         // server warmups for that offline run; production builds never enable this path.
         boolean offlineBenchmark = (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK
@@ -166,6 +173,7 @@ public class MobileMainApplication extends MainApplication {
         // Keep ALL existing TV init: Conscrypt, GlobalPreferences, multidex, the
         // global exception handler and every other View->Activity mapping.
         super.onCreate();
+        com.newtube.mobile.ui.crash.DebugCrashReporter.install(this);
 
         // Release-visible launch milestones + the "first frame drawn" hook used below.
         LaunchMilestones.install(this);
