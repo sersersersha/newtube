@@ -127,6 +127,9 @@ import com.newtube.mobile.downloads.DownloadMenu;
 import com.newtube.mobile.downloads.DownloadOption;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
+import com.newtube.mobile.bookmarks.VideoBookmark;
+import com.newtube.mobile.bookmarks.VideoBookmarkStore;
+import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.AccentMode;
 import com.newtube.mobile.ui.common.LiquidGlass;
 import com.newtube.mobile.ui.common.FrameGate;
@@ -274,6 +277,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private View mWatchSave;
     private ImageView mWatchSaveIcon;
     private TextView mWatchSaveLabel;
+    private View mWatchBookmark;
     private View mWatchDownload;
     private ImageView mWatchDownloadIcon;
     private TextView mWatchDownloadLabel;
@@ -307,6 +311,12 @@ public class MobilePlaybackActivity extends MobileActivity
     private int mChapterButtonIndex = -1;
     /** The open Chapters list, closed when the chapters change (autoplay): its rows would seek the next video. */
     @Nullable private BottomSheetDialog mChaptersSheet;
+    /** The open Bookmarks list for the current video. */
+    @Nullable private BottomSheetDialog mBookmarksSheet;
+    /** The note menu for a bookmark being created. */
+    @Nullable private BookmarkComposer mBookmarkComposer;
+    /** Timestamp captured when the note menu opened, so typing does not move the mark. */
+    private long mBookmarkPositionMs;
     private View mWatchChatEntry;
     private String mCommentsKey;
     private String mLiveChatKey;
@@ -751,6 +761,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchSave = findViewById(R.id.mobile_watch_save);
         mWatchSaveIcon = findViewById(R.id.mobile_watch_save_icon);
         mWatchSaveLabel = findViewById(R.id.mobile_watch_save_label);
+        mWatchBookmark = findViewById(R.id.mobile_watch_bookmark);
         mWatchDownload = findViewById(R.id.mobile_watch_download);
         mWatchDownloadIcon = findViewById(R.id.mobile_watch_download_icon);
         mWatchDownloadLabel = findViewById(R.id.mobile_watch_download_label);
@@ -1085,6 +1096,9 @@ public class MobilePlaybackActivity extends MobileActivity
         });
         // Download: the quality picker, or the download's own menu once it is on the device.
         mWatchDownload.setOnClickListener(v -> onDownloadTapped());
+        if (mWatchBookmark != null) {
+            mWatchBookmark.setOnClickListener(v -> showBookmarksSheet());
+        }
         DownloadRegistry.instance(this).addListener(mDownloadsListener);
 
         // Channel row (avatar + name/subs) opens the channel page; the Subscribe button inside
@@ -1766,6 +1780,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mAmbientGlow.release();
         }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
+        dismissBookmarkUi();
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
         mOrientationHandBack.disarm();
@@ -4197,6 +4212,10 @@ public class MobilePlaybackActivity extends MobileActivity
             addMenuRow(content, sheet, R.drawable.ic_player_pip, R.string.mobile_player_pip,
                     null, false, this::enterPipFromMenu);
         }
+        addMenuRow(content, sheet, R.drawable.ic_watch_bookmark, R.string.mobile_menu_bookmark_add,
+                currentBookmarkTimeLabel(), false, this::showBookmarkComposer);
+        addMenuRow(content, sheet, R.drawable.ic_watch_bookmark, R.string.mobile_menu_bookmarks,
+                bookmarkCountLabel(), true, this::showBookmarksSheet);
         addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.mobile_menu_more,
                 null, true, this::openPlayerMoreMenu);
 
@@ -7316,6 +7335,121 @@ public class MobilePlaybackActivity extends MobileActivity
         showPlayerSheet(dialog);
     }
 
+    // ---------------------------------------------------------------------------------
+    // Bookmarks: save a named moment, jump back to it from this video or from Settings.
+    // ---------------------------------------------------------------------------------
+
+    private void showBookmarksSheet() {
+        Video video = currentBookmarkVideo();
+        if (video == null) {
+            return;
+        }
+        cancelAutoHide();
+        dismissBookmarkComposer();
+
+        int maxHeightPx = 0;
+        if (!isLandscape() && mVideoArea != null) {
+            int[] location = new int[2];
+            mVideoArea.getLocationInWindow(location);
+            int belowVideo = getWindow().getDecorView().getHeight() - (location[1] + mVideoArea.getHeight());
+            if (belowVideo >= dp(240)) {
+                maxHeightPx = belowVideo;
+            }
+        }
+
+        List<VideoBookmark> bookmarks = VideoBookmarkStore.instance(this).forVideo(video.videoId);
+        BottomSheetDialog dialog = BookmarksSheet.create(this, bookmarks, maxHeightPx, new BookmarksSheet.Listener() {
+            @Override
+            public void onAddClicked() {
+                showBookmarkComposer();
+            }
+
+            @Override
+            public void onBookmarkClicked(@NonNull VideoBookmark bookmark) {
+                seekFromList(bookmark.positionMs, null);
+            }
+
+            @Override
+            public void onBookmarkDeleted(@NonNull VideoBookmark bookmark) {
+                VideoBookmarkStore.instance(MobilePlaybackActivity.this).remove(bookmark.id);
+            }
+        });
+        dialog.setOnDismissListener(d -> {
+            if (mBookmarksSheet == d) {
+                mBookmarksSheet = null;
+            }
+        });
+        mBookmarksSheet = dialog;
+        showPlayerSheet(dialog);
+    }
+
+    private void showBookmarkComposer() {
+        Video video = currentBookmarkVideo();
+        if (video == null) {
+            return;
+        }
+        cancelAutoHide();
+        dismissBookmarkComposer();
+        mBookmarkPositionMs = mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0;
+        final String videoId = video.videoId;
+        final String title = video.title != null ? video.title
+                : (mWatchTitle != null ? String.valueOf(mWatchTitle.getText()) : "");
+        mBookmarkComposer = new BookmarkComposer(this, mBookmarkPositionMs, new BookmarkComposer.Callback() {
+            @Override
+            public void onSaved(@NonNull String note) {
+                VideoBookmark saved = VideoBookmarkStore.instance(MobilePlaybackActivity.this)
+                        .add(videoId, title, mBookmarkPositionMs, note);
+                mBookmarkComposer = null;
+                if (saved != null) {
+                    MobileSnackbar.show(MobilePlaybackActivity.this, R.string.mobile_bookmark_saved);
+                }
+            }
+
+            @Override
+            public void onClosed() {
+                mBookmarkComposer = null;
+            }
+        });
+        mBookmarkComposer.show();
+    }
+
+    @Nullable
+    private Video currentBookmarkVideo() {
+        Video video = getVideo();
+        if (video != null && video.videoId != null) {
+            return video;
+        }
+        return mWatchVideo != null && mWatchVideo.videoId != null ? mWatchVideo : null;
+    }
+
+    @Nullable
+    private String currentBookmarkTimeLabel() {
+        long positionMs = mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0;
+        return VideoBookmark.formatTime(positionMs);
+    }
+
+    @Nullable
+    private String bookmarkCountLabel() {
+        Video video = currentBookmarkVideo();
+        int count = video != null ? VideoBookmarkStore.instance(this).countForVideo(video.videoId) : 0;
+        return count > 0 ? String.valueOf(count) : null;
+    }
+
+    private void dismissBookmarkUi() {
+        dismissBookmarkComposer();
+        if (mBookmarksSheet != null) {
+            mBookmarksSheet.dismiss();
+            mBookmarksSheet = null;
+        }
+    }
+
+    private void dismissBookmarkComposer() {
+        if (mBookmarkComposer != null) {
+            mBookmarkComposer.dismiss();
+            mBookmarkComposer = null;
+        }
+    }
+
     /**
      * A jump picked from a list (a chapter, a comment's timestamp): on the TV while casting, else
      * here - with {@code parameters} for this one seek when given - then the controls come up for
@@ -7935,6 +8069,7 @@ public class MobilePlaybackActivity extends MobileActivity
             if (mCommentsPanel != null) {
                 mCommentsPanel.onVideoChanged(item.videoId);
             }
+            dismissBookmarkUi();
             if (mWatchScroll != null) {
                 mWatchScroll.scrollTo(0, 0);
             }

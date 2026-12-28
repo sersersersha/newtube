@@ -52,6 +52,21 @@
     <string name="mobile_settings_feeds_summary">Tabs, hidden videos, video menu</string>
     <string name="mobile_settings_privacy">History and privacy</string>
     <string name="mobile_settings_privacy_summary">Watch and search history</string>
+    <string name="mobile_settings_bookmarks">Bookmarks</string>
+    <string name="mobile_settings_bookmarks_summary">Moments you saved in videos</string>
+    <string name="mobile_settings_bookmarks_note">Tap a bookmark to open that moment. Bookmarks stay on this phone.</string>
+    <string name="mobile_settings_bookmarks_empty">No bookmarks yet. While a video is playing, tap Bookmark and write what the moment is about.</string>
+    <string name="mobile_settings_bookmarks_clear">Clear bookmarks</string>
+    <string name="mobile_settings_bookmarks_clear_summary">Deletes every bookmark saved on this phone</string>
+    <string name="mobile_settings_bookmarks_clear_confirm">Clear bookmarks?</string>
+    <string name="mobile_settings_bookmarks_clear_body">Every bookmark saved on this phone is deleted. This can\'t be undone.</string>
+    <string name="mobile_settings_bookmark_open">Open</string>
+    <string name="mobile_settings_bookmark_delete">Delete</string>
+    <string name="mobile_settings_bookmark_deleted">Bookmark deleted</string>
+    <plurals name="mobile_settings_bookmarks_count">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
+    </plurals>
     <string name="mobile_settings_playback">Playback</string>
     <string name="mobile_settings_playback_summary">Autoplay, background play, speed</string>
     <string name="mobile_settings_quality">Video quality</string>

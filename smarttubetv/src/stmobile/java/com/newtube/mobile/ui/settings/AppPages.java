@@ -8,6 +8,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuManager;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuProvider;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
@@ -23,6 +24,8 @@ import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.CardMenuMigration;
+import com.newtube.mobile.bookmarks.VideoBookmark;
+import com.newtube.mobile.bookmarks.VideoBookmarkStore;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.AccentMode;
 import com.newtube.mobile.ui.common.ThemeMode;
@@ -491,6 +494,74 @@ final class AppPages {
                         })));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_privacy), rows);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Bookmarks
+    // ---------------------------------------------------------------------------------------------
+
+    static SettingsPages.Page bookmarks(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        VideoBookmarkStore store = VideoBookmarkStore.instance(context);
+        List<VideoBookmarkStore.VideoGroup> groups = store.groupedByVideo();
+
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_bookmarks_note)));
+        if (groups.isEmpty()) {
+            rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_bookmarks_empty)));
+            return new SettingsPages.Page(context.getString(R.string.mobile_settings_bookmarks), rows);
+        }
+
+        for (VideoBookmarkStore.VideoGroup group : groups) {
+            String title = group.videoTitle != null && !group.videoTitle.isEmpty()
+                    ? group.videoTitle : group.videoId;
+            rows.add(SettingsRow.header(title));
+            for (VideoBookmark bookmark : group.bookmarks) {
+                rows.add(SettingsRow.action(bookmark.note, VideoBookmark.formatTime(bookmark.positionMs),
+                        page -> showBookmarkActions(page, bookmark)));
+            }
+        }
+
+        rows.add(SettingsRow.divider());
+        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_bookmarks_clear),
+                context.getString(R.string.mobile_settings_bookmarks_clear_summary),
+                page -> confirm(page, R.string.mobile_settings_bookmarks_clear_confirm,
+                        R.string.mobile_settings_bookmarks_clear_body, R.string.mobile_settings_clear,
+                        () -> {
+                            store.clear();
+                            page.rebuild();
+                            MobileSnackbar.show(context, R.string.mobile_settings_cleared);
+                        })).destructive());
+
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_bookmarks), rows);
+    }
+
+    private static void showBookmarkActions(@NonNull SettingsPageFragment page, @NonNull VideoBookmark bookmark) {
+        CharSequence[] items = {
+                page.getString(R.string.mobile_settings_bookmark_open),
+                page.getString(R.string.mobile_settings_bookmark_delete)
+        };
+        page.showDialog(new MaterialAlertDialogBuilder(page.requireContext(), R.style.MobileAlertDialog)
+                .setTitle(bookmark.note)
+                .setItems(items, (dialog, which) -> {
+                    if (which == 0) {
+                        openBookmark(page, bookmark);
+                    } else {
+                        VideoBookmarkStore.instance(page.requireContext()).remove(bookmark.id);
+                        page.rebuild();
+                        MobileSnackbar.show(page.requireContext(), R.string.mobile_settings_bookmark_deleted);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show());
+    }
+
+    private static void openBookmark(@NonNull SettingsPageFragment page, @NonNull VideoBookmark bookmark) {
+        Video video = Video.from(bookmark.videoId);
+        video.title = bookmark.videoTitle;
+        // restorePendingPosition only seeks when pendingPosMs > 0, so a bookmark at 0:00 still
+        // has to beat continue-watching: 1 ms is the start of the video.
+        video.pendingPosMs = bookmark.positionMs > 0 ? bookmark.positionMs : 1;
+        PlaybackPresenter.instance(page.requireContext()).openVideo(video);
     }
 
     /** A confirmation whose button repeats the verb ("Clear"), red because it deletes something. */
