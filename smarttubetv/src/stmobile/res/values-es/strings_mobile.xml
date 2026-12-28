@@ -76,6 +76,7 @@
     <!-- Watch-page Save action -->
     <string name="mobile_watch_save">Guardar</string>
     <string name="mobile_watch_saved">Guardado</string>
+    <string name="mobile_watch_bookmark">Marcador</string>
 
     <!-- Watch page. Untranslated, these read as English islands in a Spanish UI: the queue
          card, "Up next" and the action row sit together on the first screen of every video. -->
@@ -83,6 +84,15 @@
     <string name="mobile_watch_dislike">No me gusta</string>
     <string name="mobile_watch_share">Compartir</string>
     <string name="mobile_watch_share_subject">Mira este vídeo</string>
+
+    <string name="mobile_bookmarks">Marcadores</string>
+    <string name="mobile_bookmark_add">Añadir marcador</string>
+    <string name="mobile_bookmark_save">Guardar</string>
+    <string name="mobile_bookmark_delete">Borrar marcador</string>
+    <string name="mobile_bookmark_note_hint">¿De qué trata este marcador?</string>
+    <string name="mobile_bookmark_at">En %1$s</string>
+    <string name="mobile_bookmark_saved">Marcador guardado</string>
+    <string name="mobile_bookmarks_empty_video">Este vídeo aún no tiene marcadores</string>
     <string name="mobile_watch_subscribe">Suscribirse</string>
     <string name="mobile_watch_subscribed">Suscrito</string>
     <string name="mobile_watch_related">A continuación</string>
@@ -143,6 +153,8 @@
     <!-- Same wording as the card menu and the Save sheet title (dialog_add_to_playlist). -->
     <string name="mobile_menu_playlist_add">Guardar en una lista</string>
     <string name="mobile_menu_queue">Cola de reproducción</string>
+    <string name="mobile_menu_bookmark_add">Añadir marcador</string>
+    <string name="mobile_menu_bookmarks">Marcadores</string>
     <string name="mobile_menu_on">Activado</string>
     <string name="mobile_menu_off">Desactivado</string>
 

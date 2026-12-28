@@ -82,6 +82,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_video_menu, R.string.mobile_settings_search_kw_video_menu},
             {R.string.mobile_settings_channels_order, R.string.mobile_settings_search_kw_channels_order},
             {R.string.mobile_settings_watch_history, R.string.mobile_settings_search_kw_watch_history},
+            {R.string.mobile_settings_bookmarks, R.string.mobile_settings_search_kw_bookmarks},
             {R.string.mobile_settings_gesture_levels, R.string.mobile_settings_search_kw_gesture_levels},
             {R.string.mobile_settings_gesture_seek, R.string.mobile_settings_search_kw_gesture_seek},
             {R.string.mobile_settings_video_ends, R.string.mobile_settings_search_kw_video_ends},
@@ -221,6 +222,7 @@ final class SettingsSearch {
         AppDataSourceManager.instance();
         MediaServiceManager.instance();
         MediaServiceData.instance();
+        com.newtube.mobile.bookmarks.VideoBookmarkStore.instance(context);
     }
 
     interface OnBuilt {

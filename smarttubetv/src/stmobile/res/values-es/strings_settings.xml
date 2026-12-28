@@ -50,6 +50,21 @@
     <string name="mobile_settings_feeds_summary">Pestañas, vídeos ocultos, menú de vídeo</string>
     <string name="mobile_settings_privacy">Historial y privacidad</string>
     <string name="mobile_settings_privacy_summary">Historial de reproducciones y de búsqueda</string>
+    <string name="mobile_settings_bookmarks">Marcadores</string>
+    <string name="mobile_settings_bookmarks_summary">Momentos que guardaste en los vídeos</string>
+    <string name="mobile_settings_bookmarks_note">Toca un marcador para abrir ese momento. Los marcadores se quedan en este teléfono.</string>
+    <string name="mobile_settings_bookmarks_empty">Aún no hay marcadores. Mientras se reproduce un vídeo, toca Marcador y escribe de qué trata ese momento.</string>
+    <string name="mobile_settings_bookmarks_clear">Borrar marcadores</string>
+    <string name="mobile_settings_bookmarks_clear_summary">Borra todos los marcadores guardados en este teléfono</string>
+    <string name="mobile_settings_bookmarks_clear_confirm">¿Borrar los marcadores?</string>
+    <string name="mobile_settings_bookmarks_clear_body">Se borran todos los marcadores guardados en este teléfono. No se puede deshacer.</string>
+    <string name="mobile_settings_bookmark_open">Abrir</string>
+    <string name="mobile_settings_bookmark_delete">Borrar</string>
+    <string name="mobile_settings_bookmark_deleted">Marcador borrado</string>
+    <plurals name="mobile_settings_bookmarks_count">
+        <item quantity="one">%d marcador</item>
+        <item quantity="other">%d marcadores</item>
+    </plurals>
     <string name="mobile_settings_playback">Reproducción</string>
     <string name="mobile_settings_playback_summary">Reproducción automática, en segundo plano, velocidad</string>
     <string name="mobile_settings_quality">Calidad de vídeo</string>

@@ -30,7 +30,7 @@ import java.util.List;
  * Settings
  *   [ Search settings ]          (SettingsSearchFragment: every row of every page)
  *   Account                      (the accounts sheet)
- *   App:    General · Tabs and feeds · History and privacy
+ *   App:    General · Tabs and feeds · History and privacy · Bookmarks
  *   Video:  Playback · Video quality · Captions · SponsorBlock · DeArrow
  *   Other:  Backup and restore · Advanced · About
  * </pre>
@@ -44,6 +44,7 @@ public final class SettingsPages {
     public static final String FEEDS_HIDDEN = "feeds_hidden";
     public static final String FEEDS_MENU = "feeds_menu";
     public static final String PRIVACY = "privacy";
+    public static final String BOOKMARKS = "bookmarks";
     public static final String PLAYBACK = "playback";
     public static final String QUALITY = "quality";
     public static final String CAPTIONS = "captions";
@@ -85,6 +86,8 @@ public final class SettingsPages {
                 return AppPages.videoMenu(context);
             case PRIVACY:
                 return AppPages.privacy(context);
+            case BOOKMARKS:
+                return AppPages.bookmarks(context);
             case PLAYBACK:
                 return PlayerPages.playback(context);
             case QUALITY:
@@ -131,6 +134,8 @@ public final class SettingsPages {
                 context.getString(R.string.mobile_settings_feeds_summary), FEEDS));
         rows.add(SettingsRow.page(R.drawable.ic_settings_privacy, context.getString(R.string.mobile_settings_privacy),
                 context.getString(R.string.mobile_settings_privacy_summary), PRIVACY));
+        rows.add(SettingsRow.page(R.drawable.ic_settings_bookmarks, context.getString(R.string.mobile_settings_bookmarks),
+                null, BOOKMARKS).summary(() -> bookmarksSummary(context)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_video)));
         rows.add(SettingsRow.page(R.drawable.ic_settings_playback, context.getString(R.string.mobile_settings_playback),
@@ -165,6 +170,14 @@ public final class SettingsPages {
 
     private static CharSequence appearanceSummary(Context context) {
         return context.getString(AccentMode.label(context));
+    }
+
+    private static CharSequence bookmarksSummary(Context context) {
+        int count = com.newtube.mobile.bookmarks.VideoBookmarkStore.instance(context).count();
+        if (count == 0) {
+            return context.getString(R.string.mobile_settings_bookmarks_summary);
+        }
+        return context.getResources().getQuantityString(R.plurals.mobile_settings_bookmarks_count, count, count);
     }
 
     private static String versionLine(Context context) {
