@@ -12,6 +12,7 @@
     <color name="mobile_color_background">#FFFFFF</color>
     <color name="mobile_color_surface">#FFFFFF</color>
     <color name="mobile_color_on_surface">#0F0F0F</color>
+    <color name="mobile_top_bar_foreground">#FF0F0F0F</color>
     <color name="mobile_color_on_surface_secondary">#606060</color>
     <color name="mobile_color_badge_bg">#CC000000</color>
     <color name="mobile_color_badge_live_bg">#CCD32F2F</color>

@@ -147,6 +147,7 @@ public class MobileBrowseActivity extends MobileActivity
     private RecyclerView mContentGrid;
     private SwipeRefreshLayout mContentSwipe;
     private View mFeedSkeleton;
+    private View mFeedSkeletonCompact;
     /** NEWTUBE(motion): last session's cards for the current section, shown only if its load fails. */
     @androidx.annotation.Nullable
     private List<Video> mLastSessionFallback;
@@ -298,6 +299,7 @@ public class MobileBrowseActivity extends MobileActivity
         mContentGrid = findViewById(R.id.mobile_content_grid);
         mContentSwipe = findViewById(R.id.mobile_content_swipe);
         mFeedSkeleton = findViewById(R.id.mobile_feed_skeleton);
+        mFeedSkeletonCompact = findViewById(R.id.mobile_feed_skeleton_compact);
         setupSwipeRefresh();
         mBottomNav = findViewById(R.id.mobile_bottom_nav);
         mYouPanel = findViewById(R.id.mobile_you_panel);
@@ -347,12 +349,33 @@ public class MobileBrowseActivity extends MobileActivity
      * fading out over the cards that replace it (a cut used to swap one for the other), and at
      * once when nothing replaces it (an error, an empty section).
      */
+    private View activeFeedSkeleton() {
+        return isCompactFeedActive() && mFeedSkeletonCompact != null ? mFeedSkeletonCompact : mFeedSkeleton;
+    }
+
+    private boolean isFeedSkeletonVisible() {
+        return (mFeedSkeleton != null && mFeedSkeleton.getVisibility() == View.VISIBLE)
+                || (mFeedSkeletonCompact != null && mFeedSkeletonCompact.getVisibility() == View.VISIBLE);
+    }
+
+    private void hideFeedSkeleton(View skeleton) {
+        if (skeleton == null) {
+            return;
+        }
+        skeleton.animate().cancel();
+        skeleton.setVisibility(View.GONE);
+        skeleton.setAlpha(1f);
+    }
+
     private void setSkeletonVisible(boolean visible) {
+        View skeleton = activeFeedSkeleton();
+        View other = skeleton == mFeedSkeleton ? mFeedSkeletonCompact : mFeedSkeleton;
         if (visible) {
             mSkeletonShows++;
-            mFeedSkeleton.animate().cancel();
-            mFeedSkeleton.setAlpha(1f);
-            mFeedSkeleton.setVisibility(View.VISIBLE);
+            hideFeedSkeleton(other);
+            skeleton.animate().cancel();
+            skeleton.setAlpha(1f);
+            skeleton.setVisibility(View.VISIBLE);
             return;
         }
         if (mGridHiddenForSkeleton) {
@@ -360,19 +383,18 @@ public class MobileBrowseActivity extends MobileActivity
             mContentGrid.animate().cancel();
             mContentGrid.setAlpha(1f); // under the skeleton, which fades away over it
         }
-        if (mFeedSkeleton.getVisibility() != View.VISIBLE) {
+        if (!isFeedSkeletonVisible()) {
             return;
         }
-        mFeedSkeleton.animate().cancel();
+        hideFeedSkeleton(other);
+        skeleton.animate().cancel();
         if (mCurrentVideos.isEmpty()) {
-            mFeedSkeleton.setVisibility(View.GONE);
-            mFeedSkeleton.setAlpha(1f);
+            hideFeedSkeleton(skeleton);
             return;
         }
         int shows = mSkeletonShows;
-        SkeletonReveal.fadeOverCards(mFeedSkeleton, mContentGrid, () -> shows == mSkeletonShows, () -> {
-            mFeedSkeleton.setVisibility(View.GONE);
-            mFeedSkeleton.setAlpha(1f);
+        SkeletonReveal.fadeOverCards(skeleton, mContentGrid, () -> shows == mSkeletonShows, () -> {
+            hideFeedSkeleton(skeleton);
         });
     }
 
@@ -808,6 +830,7 @@ public class MobileBrowseActivity extends MobileActivity
 
         mContentGrid.setLayoutManager(mLayoutManager);
         mContentGrid.setAdapter(mAdapter);
+        applyFeedLayout();
         // SCROLL-JANK FIX: the grid's own bounds never depend on item content (cards size themselves
         // to the fixed column width), so skip the full requestLayout on every adapter change; and keep
         // more offscreen holders around (default 2) so a fling-back rebinds/redecodes far fewer cards.
@@ -1029,6 +1052,9 @@ public class MobileBrowseActivity extends MobileActivity
                 ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
         mContentSwipe.setImportantForAccessibility(a11y);
         mFeedSkeleton.setImportantForAccessibility(a11y);
+        if (mFeedSkeletonCompact != null) {
+            mFeedSkeletonCompact.setImportantForAccessibility(a11y);
+        }
         mErrorContainer.setImportantForAccessibility(a11y);
 
         boolean subScreen = mSectionFromYou && !mYouShowing
@@ -1543,7 +1569,43 @@ public class MobileBrowseActivity extends MobileActivity
     };
 
     private int computeSpanCount() {
-        return com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(this);
+        return computeSpanCount(null);
+    }
+
+    private int computeSpanCount(@Nullable Configuration configuration) {
+        int span = configuration != null
+                ? com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(configuration)
+                : com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(this);
+        return isCompactFeedActive(configuration) ? 2 : span;
+    }
+
+    /** Compact 2-column cards only on a phone-portrait feed that would otherwise be 1 column. */
+    private boolean isCompactFeedActive() {
+        return isCompactFeedActive(null);
+    }
+
+    private boolean isCompactFeedActive(@Nullable Configuration configuration) {
+        int span = configuration != null
+                ? com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(configuration)
+                : com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(this);
+        return com.newtube.mobile.ui.common.AccentMode.isCompactFeedGridEnabled() && span == 1;
+    }
+
+    private void applyFeedLayout() {
+        applyFeedLayout(null);
+    }
+
+    private void applyFeedLayout(@Nullable Configuration configuration) {
+        boolean compact = isCompactFeedActive(configuration);
+        updateGridSpanCount(computeSpanCount(configuration));
+        if (mAdapter != null) {
+            mAdapter.setCompactGrid(compact);
+        }
+        if (mContentGrid != null) {
+            int pad = getResources().getDimensionPixelSize(compact
+                    ? R.dimen.mobile_compact_feed_padding : R.dimen.mobile_card_spacing);
+            mContentGrid.setPadding(pad, mContentGrid.getPaddingTop(), pad, pad);
+        }
     }
 
     private static int toMenuItemId(int sectionId) {
@@ -1879,7 +1941,7 @@ public class MobileBrowseActivity extends MobileActivity
         // Home may have been paused while the player crossed landscape/PiP configurations. Those
         // callbacks can arrive while DisplayMetrics still describe the player window, so always
         // reconcile the retained GridLayoutManager against Home's current configuration on resume.
-        updateGridSpanCount(computeSpanCount());
+        applyFeedLayout();
     }
 
     /**
@@ -2013,7 +2075,7 @@ public class MobileBrowseActivity extends MobileActivity
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
-        updateGridSpanCount(com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(newConfig));
+        applyFeedLayout(newConfig);
     }
 
     // NEWTUBE(ui-mode): a recreated Browse (any config change the manifest doesn't absorb, or
@@ -2578,8 +2640,8 @@ public class MobileBrowseActivity extends MobileActivity
         // gaps: they go under it - once it is on screen (hidden in the same frame, the grid left a
         // blank frame while the skeleton drew its first). The grid is back when the skeleton leaves.
         mGridHiddenForSkeleton = true;
-        FrameGate.afterNextFrame(mFeedSkeleton, 50, () -> {
-            if (mGridHiddenForSkeleton && mFeedSkeleton.getVisibility() == View.VISIBLE) {
+        FrameGate.afterNextFrame(activeFeedSkeleton(), 50, () -> {
+            if (mGridHiddenForSkeleton && isFeedSkeletonVisible()) {
                 mContentGrid.animate().cancel();
                 mContentGrid.setAlpha(0f);
             }
@@ -2725,13 +2787,13 @@ public class MobileBrowseActivity extends MobileActivity
             // black void read as "the app hangs"). Grid with content (FeedCache repaint or
             // pagination): no overlay at all - the pull-to-refresh indicator covers the
             // user-initiated case, and background refreshes just swap content in when ready.
-            if (show || mFeedSkeleton.getVisibility() != View.VISIBLE) {
+            if (show || !isFeedSkeletonVisible()) {
                 setSkeletonVisible(show && mCurrentVideos.isEmpty());
             } else {
                 // NEWTUBE(motion): the presenter says "done" just BEFORE it hands over the rows (in
                 // the same callback): decide once they are in, so the skeleton fades over them
                 // instead of vanishing onto an empty grid.
-                mFeedSkeleton.post(() -> {
+                activeFeedSkeleton().post(() -> {
                     if (!mProgressShowing) {
                         setSkeletonVisible(false);
                     }

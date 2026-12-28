@@ -35,10 +35,12 @@ public final class AccentMode {
     private static final String KEY_ACCENT = "accent";
     private static final String KEY_AMBIENT = "ambient_glow";
     private static final String KEY_LIQUID_GLASS = "liquid_glass_player";
+    private static final String KEY_COMPACT_FEED = "compact_feed_grid";
 
     private static volatile int sAccent = RED;
     private static volatile boolean sAmbientGlow = true;
     private static volatile boolean sLiquidGlassPlayer = true;
+    private static volatile boolean sCompactFeedGrid;
     private static volatile boolean sReady;
 
     private AccentMode() {
@@ -49,6 +51,7 @@ public final class AccentMode {
         sAccent = sanitize(prefs.getInt(KEY_ACCENT, RED));
         sAmbientGlow = prefs.getBoolean(KEY_AMBIENT, true);
         sLiquidGlassPlayer = prefs.getBoolean(KEY_LIQUID_GLASS, true);
+        sCompactFeedGrid = prefs.getBoolean(KEY_COMPACT_FEED, false);
         sReady = true;
     }
 
@@ -107,6 +110,19 @@ public final class AccentMode {
         if (context instanceof Activity) {
             LiquidGlass.applyPlayerOverlay((Activity) context);
         }
+    }
+
+    public static boolean isCompactFeedGridEnabled() {
+        return sCompactFeedGrid;
+    }
+
+    public static void setCompactFeedGridEnabled(@NonNull Context context, boolean on) {
+        ensure(context);
+        if (on == sCompactFeedGrid) {
+            return;
+        }
+        sCompactFeedGrid = on;
+        prefs(context).edit().putBoolean(KEY_COMPACT_FEED, on).apply();
     }
 
     /** The preset colour itself, including White as #FFFFFF. */

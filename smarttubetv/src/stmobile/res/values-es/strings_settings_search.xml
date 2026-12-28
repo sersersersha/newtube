@@ -9,6 +9,7 @@
     <string name="mobile_settings_search_kw_accent">apariencia color tema rojo morado azul verde blanco</string>
     <string name="mobile_settings_search_kw_ambient_glow">apariencia brillo viñeta reproductor luz ambiental</string>
     <string name="mobile_settings_search_kw_liquid_glass_player">apariencia cristal reproductor controles minimalista</string>
+    <string name="mobile_settings_search_kw_compact_feed_grid">apariencia cuadrícula columnas compacta feed</string>
     <string name="mobile_settings_search_kw_country">país región</string>
     <string name="mobile_settings_search_kw_start_screen">al abrir arranque pestaña por defecto inicio</string>
     <string name="mobile_settings_search_kw_interface_size">escala zoom letra tamaño del texto densidad más grande más pequeño</string>

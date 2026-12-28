@@ -110,6 +110,10 @@ final class AppPages {
                 context.getString(R.string.mobile_settings_liquid_glass_player_summary),
                 AccentMode::isLiquidGlassPlayerEnabled,
                 on -> AccentMode.setLiquidGlassPlayerEnabled(context, on)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_compact_feed_grid),
+                context.getString(R.string.mobile_settings_compact_feed_grid_summary),
+                AccentMode::isCompactFeedGridEnabled,
+                on -> AccentMode.setCompactFeedGridEnabled(context, on)));
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_appearance), rows);
     }
 

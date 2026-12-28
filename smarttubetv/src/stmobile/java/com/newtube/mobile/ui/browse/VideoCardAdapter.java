@@ -38,6 +38,8 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
     private static final int VIEW_TYPE_VIDEO = 0;
     /** Channel result row (round avatar + name + subs) — e.g. channels in search results. */
     private static final int VIEW_TYPE_CHANNEL = 1;
+    /** Compact 2-column portrait card. */
+    private static final int VIEW_TYPE_VIDEO_COMPACT = 2;
 
     public interface OnVideoClickListener {
         void onVideoClick(Video video);
@@ -56,6 +58,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
     private final OnVideoLongClickListener mLongClickListener;
     /** NEWTUBE(feed-avatars): set = cards show their channel's avatar, and tapping it calls this. */
     private OnVideoClickListener mChannelClickListener;
+    private boolean mCompactGrid;
     /** Held here; ChannelAvatars holds it weakly, so it goes away with this adapter. */
     private final ChannelAvatars.Listener mAvatarListener = this::onAvatarsChanged;
 
@@ -91,7 +94,25 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         // (videoId/playlistId null + a VL... channelId — the standard shape of the user
         // Playlists section): those must stay thumbnail cards, not round-avatar channel rows.
         Video item = getItem(position);
-        return item.isChannel() && !item.isPlaylistAsChannel() ? VIEW_TYPE_CHANNEL : VIEW_TYPE_VIDEO;
+        if (item.isChannel() && !item.isPlaylistAsChannel()) {
+            return VIEW_TYPE_CHANNEL;
+        }
+        return mCompactGrid ? VIEW_TYPE_VIDEO_COMPACT : VIEW_TYPE_VIDEO;
+    }
+
+    /** Switch Home/Subscriptions/History cards between the 1-column and compact 2-column layouts. */
+    public void setCompactGrid(boolean compact) {
+        if (compact == mCompactGrid) {
+            return;
+        }
+        mCompactGrid = compact;
+        if (getItemCount() > 0) {
+            notifyDataSetChanged();
+        }
+    }
+
+    public boolean isCompactGrid() {
+        return mCompactGrid;
     }
 
     /**
@@ -141,7 +162,9 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         if (viewType == VIEW_TYPE_CHANNEL) {
             return new ChannelViewHolder(inflater.inflate(R.layout.item_mobile_channel_card, parent, false), mClickListener);
         }
-        return new VideoViewHolder(inflater.inflate(R.layout.item_video_card, parent, false), mClickListener);
+        int layout = viewType == VIEW_TYPE_VIDEO_COMPACT
+                ? R.layout.item_video_card_compact : R.layout.item_video_card;
+        return new VideoViewHolder(inflater.inflate(layout, parent, false), mClickListener);
     }
 
     @Override

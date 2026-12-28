@@ -36,8 +36,10 @@
         android:layout_marginStart="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/mobile_dialog_back"
+        android:elevation="12dp"
         android:padding="12dp"
         android:src="@drawable/ic_mobile_back_arrow"
+        android:tint="@color/mobile_color_on_surface"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -47,12 +49,13 @@
         android:layout_width="0dp"
         android:layout_height="@dimen/mobile_title_bar_height"
         android:background="@android:color/transparent"
+        android:elevation="12dp"
         android:ellipsize="end"
         android:gravity="center_vertical|start"
         android:maxLines="1"
         android:paddingStart="16dp"
         android:text="@string/app_name"
-        android:textColor="@color/mobile_color_on_surface"
+        android:textColor="@color/mobile_top_bar_foreground"
         android:textSize="22sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@id/mobile_cast_button"
@@ -67,8 +70,10 @@
         android:layout_height="@dimen/mobile_title_bar_height"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/mobile_cast_button"
+        android:elevation="12dp"
         android:padding="12dp"
         android:src="@drawable/ic_mobile_cast"
+        android:tint="@color/mobile_top_bar_foreground"
         app:layout_constraintEnd_toStartOf="@id/mobile_search_button"
         app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
 
@@ -79,8 +84,10 @@
         android:layout_marginEnd="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/mobile_search_button"
+        android:elevation="12dp"
         android:padding="12dp"
         android:src="@drawable/ic_mobile_search"
+        android:tint="@color/mobile_top_bar_foreground"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
 
@@ -107,6 +114,17 @@
             tools:listitem="@layout/item_video_card" />
 
     </com.newtube.mobile.ui.common.HapticSwipeRefreshLayout>
+
+    <include
+        android:id="@+id/mobile_feed_skeleton_compact"
+        layout="@layout/mobile_feed_skeleton_compact"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/mobile_bottom_nav"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/mobile_title_bar" />
 
     <include
         layout="@layout/mobile_feed_skeleton"

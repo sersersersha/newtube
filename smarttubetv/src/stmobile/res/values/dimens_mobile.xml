@@ -7,6 +7,7 @@
          TV helper assumes landscape, which is wrong for a portrait phone). -->
     <dimen name="mobile_card_target_width">168dp</dimen>
     <dimen name="mobile_card_spacing">8dp</dimen>
+    <dimen name="mobile_compact_feed_padding">4dp</dimen>
     <dimen name="mobile_card_corner_radius">12dp</dimen>
     <!-- Channel avatar on Home/Subscriptions cards (YouTube's 36 dp). -->
     <dimen name="mobile_card_avatar_size">36dp</dimen>
