@@ -705,6 +705,9 @@ public class MobilePlaybackActivity extends MobileActivity
         mDurationView = findViewById(R.id.mobile_player_duration);
         mLiveChip = findViewById(R.id.mobile_player_live);
         mLiveChip.setOnClickListener(v -> jumpToLiveEdge());
+        watchSeekLabelWidth(mPositionView);
+        watchSeekLabelWidth(mDurationView);
+        watchSeekLabelWidth(mLiveChip);
         mTimeBar = findViewById(R.id.mobile_player_time_bar);
         mAmbientGlowView = findViewById(R.id.mobile_player_ambient_glow);
         if (mAmbientGlowView != null) {
@@ -783,6 +786,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchChatEntry = findViewById(R.id.mobile_watch_chat_entry);
         mScrubChapterView = findViewById(R.id.mobile_player_scrub_chapter);
         mChapterButton = findViewById(R.id.mobile_player_chapter);
+        watchSeekLabelWidth(mChapterButton);
         mChapterButton.setOnClickListener(v -> {
             float controlsAlpha = mControlsRoot != null ? mControlsRoot.getAlpha() : 1f;
             if (canOpenChaptersOnTap(mControlsVisible, mScrubChromeHidden, mScrubbing, controlsAlpha)) {
@@ -2285,7 +2289,9 @@ public class MobilePlaybackActivity extends MobileActivity
         boolean inline = !isLandscape();
         int pillBottom = bottom + dp(8);
         int pillHeight = getResources().getDimensionPixelSize(R.dimen.mobile_player_seek_pill_height);
-        int side = inline ? (mControlsVisible ? shownTrackInsetStart() : 0) : dp(16);
+        // With the controls up the track shares the slim seek pill with the time labels, so it
+        // starts after them in portrait and in fullscreen.
+        int side = mControlsVisible ? shownTrackInsetStart() : (inline ? 0 : dp(16));
         int endSide = mControlsVisible ? shownTrackInsetEnd() : side;
         int lift = mControlsVisible ? pillBottom + (pillHeight - dp(18)) / 2 : (inline ? 0 : dp(8));
         setMargins(mTimeBar, left + side, 0, right + endSide, lift);
@@ -2319,14 +2325,38 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         mBottomGlass.setVisibility(mControlsVisible && AccentMode.isLiquidGlassPlayerEnabled()
                 ? View.VISIBLE : View.GONE);
-        if (mControlsVisible && mTimeBar != null && !mSeekPillInsetsPosted
-                && (mPositionView == null || mPositionView.getWidth() == 0)) {
-            mSeekPillInsetsPosted = true;
-            mBottomGlass.post(() -> {
-                mSeekPillInsetsPosted = false;
-                applyControlsInsets();
-            });
+        if (mControlsVisible && mTimeBar != null
+                && ((mPositionView != null && mPositionView.getWidth() == 0)
+                || (mDurationView != null && mDurationView.getWidth() == 0
+                        && mDurationView.getText().length() > 0))) {
+            scheduleSeekPillInsets();
         }
+    }
+
+    /** Re-place the track after the time labels have a real width. */
+    private void scheduleSeekPillInsets() {
+        if (mSeekPillInsetsPosted || mTimeBar == null) {
+            return;
+        }
+        mSeekPillInsetsPosted = true;
+        View host = mBottomGlass != null ? mBottomGlass : mTimeBar;
+        host.post(() -> {
+            mSeekPillInsetsPosted = false;
+            applyControlsInsets();
+        });
+    }
+
+    /** The track inset follows the timestamp, duration, LIVE chip, and chapter as they resize. */
+    private void watchSeekLabelWidth(@Nullable View view) {
+        if (view == null) {
+            return;
+        }
+        view.addOnLayoutChangeListener((v, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft && mControlsVisible) {
+                scheduleSeekPillInsets();
+            }
+        });
     }
 
     /** Leave the timestamp and chapter clear of the track while the seek pill is up. */
