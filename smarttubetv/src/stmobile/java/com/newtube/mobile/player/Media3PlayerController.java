@@ -78,6 +78,16 @@ public class Media3PlayerController implements Player.Listener {
     private boolean mOnSourceChanged;
     private boolean mIsEnded;
     /**
+     * Optional: consume STATE_ENDED before the presenter sees onPlayEnd (A-B loop wrapping
+     * back to its start). Null when nothing is intercepting.
+     */
+    @Nullable private PlayEndInterceptor mPlayEndInterceptor;
+
+    /** @return true when the end was handled and {@code onPlayEnd} should not run */
+    public interface PlayEndInterceptor {
+        boolean interceptPlayEnd();
+    }
+    /**
      * NetPath milestone 4 gate: media3 re-renders a "first" frame on every surface/stream refresh
      * (a live window slide every ~2s made this line fire 400+ times per session) - log only the
      * first one per open. Reset in {@link #resetPlayerState()}, which every open* path runs, so a
@@ -730,6 +740,10 @@ public class Media3PlayerController implements Player.Listener {
     /** NEWTUBE(wall-memory): this open's media requests (see PlayerEngine.getForbiddenMediaStartMs). */
     public MediaRequestLedger getMediaRequests() {
         return mMediaRequests;
+    }
+
+    public void setPlayEndInterceptor(@Nullable PlayEndInterceptor interceptor) {
+        mPlayEndInterceptor = interceptor;
     }
 
     public void setPositionMs(long positionMs) {
@@ -1416,8 +1430,12 @@ public class Media3PlayerController implements Player.Listener {
         } else if (isPausePressed) {
             mEventListener.onPause();
         } else if (isPlaybackEnded) {
-            mEventListener.onPlayEnd();
-            mIsEnded = true;
+            if (mPlayEndInterceptor != null && mPlayEndInterceptor.interceptPlayEnd()) {
+                mIsEnded = false;
+            } else {
+                mEventListener.onPlayEnd();
+                mIsEnded = true;
+            }
         } else if (isBuffering) {
             mEventListener.onBuffering();
         }

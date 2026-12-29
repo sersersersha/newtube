@@ -50,8 +50,26 @@
     <string name="mobile_menu_queue">Playback queue</string>
     <string name="mobile_menu_bookmark_add">Add bookmark</string>
     <string name="mobile_menu_bookmarks">Bookmarks</string>
+    <string name="mobile_menu_ab_loop">Loop section</string>
     <string name="mobile_menu_on">On</string>
     <string name="mobile_menu_off">Off</string>
+
+    <!-- Loop a stretch of the current video, from one timestamp to another. -->
+    <string name="mobile_ab_loop">Loop section</string>
+    <string name="mobile_ab_loop_hint">Play from one timestamp to another, then repeat.</string>
+    <string name="mobile_ab_loop_start">Start</string>
+    <string name="mobile_ab_loop_end">End</string>
+    <string name="mobile_ab_loop_now">Now</string>
+    <string name="mobile_ab_loop_time_hint">1:23</string>
+    <string name="mobile_ab_loop_start_loop">Start loop</string>
+    <string name="mobile_ab_loop_stop_loop">Stop loop</string>
+    <string name="mobile_ab_loop_clear">Clear</string>
+    <string name="mobile_ab_loop_bad_time">Use a time like 1:23</string>
+    <string name="mobile_ab_loop_bad_range">End must be at least 1 second after start</string>
+    <string name="mobile_ab_loop_started">Looping %1$s</string>
+    <string name="mobile_ab_loop_stopped">Loop stopped</string>
+    <string name="mobile_ab_loop_cleared">Loop cleared</string>
+    <string name="mobile_ab_loop_unavailable">Loop section works on regular videos on this phone</string>
 
     <!-- Background playback media notification -->
     <string name="mobile_playback_channel_name">Playback</string>
