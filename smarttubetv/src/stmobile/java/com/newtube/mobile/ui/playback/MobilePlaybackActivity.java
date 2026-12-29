@@ -317,6 +317,13 @@ public class MobilePlaybackActivity extends MobileActivity
     @Nullable private BookmarkComposer mBookmarkComposer;
     /** Timestamp captured when the note menu opened, so typing does not move the mark. */
     private long mBookmarkPositionMs;
+    /** Start/end loop of the current video. Cleared when a different video opens. */
+    private final AbLoop mAbLoop = new AbLoop();
+    /** The open Loop section sheet. */
+    @Nullable private BottomSheetDialog mAbLoopSheet;
+    /** True from a wrap seek until playback is back inside the loop. */
+    private boolean mAbLoopSeeking;
+    private final Runnable mAbLoopTick = this::onAbLoopTick;
     private View mWatchChatEntry;
     private String mCommentsKey;
     private String mLiveChatKey;
@@ -528,6 +535,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mPresenter = PlaybackPresenter.instance(this);
         mPlayerInitializer = new Media3PlayerInitializer(this);
         mExoPlayerController = new Media3PlayerController(this, mPresenter);
+        mExoPlayerController.setPlayEndInterceptor(() -> wrapAbLoopIfNeeded(true));
 
         mPresenter.setView(this);
         mPresenter.onViewInitialized();
@@ -1449,6 +1457,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // (NEWTUBE(seek bar)). startProgressUpdates picks. The buffering spinner is driven
         // separately by mUiPlayerListener, so it keeps working either way.
         startProgressUpdates();
+        startAbLoopTicker();
         updatePlayPauseIcon();
     }
 
@@ -1458,6 +1467,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
 
         stopProgressUpdates();
+        stopAbLoopTicker();
         mPlayer.removeListener(mUiPlayerListener);
 
         // Tear down the debug overlay (removes its Player listener) and drop the subtitle manager
@@ -1524,6 +1534,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mIsStopped = false;
         applyKeepScreenOn(isActivelyPlaying());
         startProgressUpdates();
+        startAbLoopTicker();
         if (mControlsVisible) {
             armAutoHide();
         }
@@ -1785,6 +1796,8 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
         dismissBookmarkUi();
+        dismissAbLoopSheet();
+        stopAbLoopTicker();
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
         mOrientationHandBack.disarm();
@@ -4246,6 +4259,8 @@ public class MobilePlaybackActivity extends MobileActivity
                 currentBookmarkTimeLabel(), false, this::showBookmarkComposer);
         addMenuRow(content, sheet, R.drawable.ic_watch_bookmark, R.string.mobile_menu_bookmarks,
                 bookmarkCountLabel(), true, this::showBookmarksSheet);
+        addMenuRow(content, sheet, R.drawable.ic_player_repeat, R.string.mobile_menu_ab_loop,
+                abLoopMenuLabel(), true, this::showAbLoopSheet);
         addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.mobile_menu_more,
                 null, true, this::openPlayerMoreMenu);
 
@@ -4911,6 +4926,9 @@ public class MobilePlaybackActivity extends MobileActivity
                     }
                     break;
                 case Player.STATE_ENDED:
+                    if (wrapAbLoopIfNeeded(true)) {
+                        break;
+                    }
                     showProgressBar(false);
                     mIsEnded = true;
                     // Surface the replay affordance - but NOT while in PiP: full-size controls would
@@ -7480,6 +7498,165 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
+    // ---------------------------------------------------------------------------------
+    // Loop section: play from one timestamp to another, then repeat.
+    // ---------------------------------------------------------------------------------
+
+    private void showAbLoopSheet() {
+        Video video = getVideo();
+        boolean live = video != null && video.isLive;
+        boolean casting = mCastSessionManager != null && mCastSessionManager.isConnected();
+        if (live || casting) {
+            MobileSnackbar.show(this, R.string.mobile_ab_loop_unavailable);
+            return;
+        }
+        cancelAutoHide();
+        dismissAbLoopSheet();
+        BottomSheetDialog dialog = AbLoopSheet.create(this, new AbLoopSheet.Host() {
+            @Override
+            public long currentPositionMs() {
+                return mExoPlayerController != null ? Math.max(0, mExoPlayerController.getPositionMs()) : 0;
+            }
+
+            @Override
+            public long durationMs() {
+                return Math.max(0, getDurationMs());
+            }
+
+            @NonNull
+            @Override
+            public AbLoop loop() {
+                return mAbLoop;
+            }
+
+            @Override
+            public void onLoopStarted() {
+                startAbLoopTicker();
+                if (mAbLoop.shouldSeekToStart(currentPositionMs())) {
+                    seekAbLoop(mAbLoop.startMs());
+                }
+                String range = mAbLoop.rangeLabel();
+                if (range != null) {
+                    MobileSnackbar.show(MobilePlaybackActivity.this,
+                            getString(R.string.mobile_ab_loop_started, range), null, null);
+                }
+            }
+
+            @Override
+            public void onLoopStopped() {
+                mAbLoop.disable();
+                mAbLoopSeeking = false;
+                stopAbLoopTicker();
+                MobileSnackbar.show(MobilePlaybackActivity.this, R.string.mobile_ab_loop_stopped);
+            }
+
+            @Override
+            public void onLoopCleared() {
+                clearAbLoop();
+                MobileSnackbar.show(MobilePlaybackActivity.this, R.string.mobile_ab_loop_cleared);
+            }
+        });
+        dialog.setOnDismissListener(d -> {
+            if (mAbLoopSheet == d) {
+                mAbLoopSheet = null;
+            }
+        });
+        mAbLoopSheet = dialog;
+        showPlayerSheet(dialog);
+    }
+
+    @Nullable
+    private String abLoopMenuLabel() {
+        if (mAbLoop.isEnabled()) {
+            return mAbLoop.rangeLabel();
+        }
+        return getString(R.string.mobile_menu_off);
+    }
+
+    private void startAbLoopTicker() {
+        Utils.removeCallbacks(mAbLoopTick);
+        if (mAbLoop.isEnabled() && mExoPlayerController != null) {
+            Utils.post(mAbLoopTick);
+        }
+    }
+
+    private void stopAbLoopTicker() {
+        Utils.removeCallbacks(mAbLoopTick);
+    }
+
+    private void onAbLoopTick() {
+        if (!mAbLoop.isEnabled() || mExoPlayerController == null) {
+            return;
+        }
+        wrapAbLoopIfNeeded(false);
+        Utils.postDelayed(mAbLoopTick, isPlaying() ? 100 : 400);
+    }
+
+    /**
+     * Jump back to the loop start when playback has reached the end. {@code ended} is the
+     * player's own end-of-video, which can arrive before the ticker sees the end timestamp.
+     *
+     * @return true when this call took over playback
+     */
+    private boolean wrapAbLoopIfNeeded(boolean ended) {
+        if (!mAbLoop.isEnabled() || mExoPlayerController == null) {
+            return false;
+        }
+        if (!ended && (mPlayer == null || !mPlayer.getPlayWhenReady())) {
+            return false;
+        }
+        if (mCastSessionManager != null && mCastSessionManager.isConnected()) {
+            return false;
+        }
+        long positionMs = Math.max(0, mExoPlayerController.getPositionMs());
+        if (mAbLoopSeeking) {
+            if (positionMs < mAbLoop.endMs()) {
+                mAbLoopSeeking = false;
+            } else {
+                return true;
+            }
+        }
+        long targetMs = ended ? mAbLoop.startMs() : mAbLoop.wrapTargetMs(positionMs, mScrubbing);
+        if (targetMs < 0) {
+            return false;
+        }
+        seekAbLoop(targetMs);
+        return true;
+    }
+
+    private void seekAbLoop(long positionMs) {
+        mAbLoopSeeking = true;
+        mIsEnded = false;
+        if (mExoPlayerController == null) {
+            return;
+        }
+        // Exact: the default 5s/1s snap would land a short loop well before its start.
+        SeekParameters previous = mPlayer != null ? mPlayer.getSeekParameters() : null;
+        if (previous != null) {
+            mPlayer.setSeekParameters(SeekParameters.EXACT);
+        }
+        mExoPlayerController.setPositionMs(positionMs);
+        if (previous != null) {
+            mPlayer.setSeekParameters(previous);
+        }
+        mExoPlayerController.setPlayWhenReady(true);
+        updateChapterButton(positionMs);
+    }
+
+    private void clearAbLoop() {
+        mAbLoop.clear();
+        mAbLoopSeeking = false;
+        stopAbLoopTicker();
+        dismissAbLoopSheet();
+    }
+
+    private void dismissAbLoopSheet() {
+        if (mAbLoopSheet != null) {
+            mAbLoopSheet.dismiss();
+            mAbLoopSheet = null;
+        }
+    }
+
     /**
      * A jump picked from a list (a chapter, a comment's timestamp): on the TV while casting, else
      * here - with {@code parameters} for this one seek when given - then the controls come up for
@@ -9313,6 +9490,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mVideoShapePending = true; // NEWTUBE(issue #69): known again at its first frame
             showPlaybackNotice(null);
             cancelHoldSpeed();
+            clearAbLoop();
             // NEWTUBE(gestures): a drag held across an autoplay would have seeked the new video to
             // the old one's spot (the bar's and a swipe's alike): it ends here, seeking nothing.
             if (mTimeBar != null) {

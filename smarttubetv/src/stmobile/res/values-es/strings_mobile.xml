@@ -155,8 +155,26 @@
     <string name="mobile_menu_queue">Cola de reproducción</string>
     <string name="mobile_menu_bookmark_add">Añadir marcador</string>
     <string name="mobile_menu_bookmarks">Marcadores</string>
+    <string name="mobile_menu_ab_loop">Repetir un tramo</string>
     <string name="mobile_menu_on">Activado</string>
     <string name="mobile_menu_off">Desactivado</string>
+
+    <!-- Loop a stretch of the current video, from one timestamp to another. -->
+    <string name="mobile_ab_loop">Repetir un tramo</string>
+    <string name="mobile_ab_loop_hint">Reproduce de un momento a otro y vuelve a empezar.</string>
+    <string name="mobile_ab_loop_start">Inicio</string>
+    <string name="mobile_ab_loop_end">Fin</string>
+    <string name="mobile_ab_loop_now">Ahora</string>
+    <string name="mobile_ab_loop_time_hint">1:23</string>
+    <string name="mobile_ab_loop_start_loop">Empezar</string>
+    <string name="mobile_ab_loop_stop_loop">Parar</string>
+    <string name="mobile_ab_loop_clear">Borrar</string>
+    <string name="mobile_ab_loop_bad_time">Usa un tiempo como 1:23</string>
+    <string name="mobile_ab_loop_bad_range">El fin debe ir al menos 1 segundo después del inicio</string>
+    <string name="mobile_ab_loop_started">Repitiendo %1$s</string>
+    <string name="mobile_ab_loop_stopped">Repetición detenida</string>
+    <string name="mobile_ab_loop_cleared">Tramo borrado</string>
+    <string name="mobile_ab_loop_unavailable">Repetir un tramo funciona en vídeos normales en este teléfono</string>
 
     <!-- Quality / audio sheets -->
     <string name="mobile_quality_title">Calidad</string>
